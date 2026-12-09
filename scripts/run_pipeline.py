@@ -89,19 +89,19 @@ def run(config_path: str):
     logging.info("LSH scaling benchmark complete (%.1fs)", time.time()-start)
 
     test_rows = test_truth.to_dict("records")
-    base_acc = prober.evaluate_mmlu_accuracy(test_rows, prober.model)
-    contaminated_acc = prober.evaluate_mmlu_accuracy(test_rows, contaminated_model)
+    base_acc = prober.evaluate_mmlu_accuracy(test_rows, use_adapter=False)
+    contaminated_acc = prober.evaluate_mmlu_accuracy(test_rows, use_adapter=True)
     test_contaminated = test_truth[test_truth["is_contaminated"] == 1]
-    base_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), prober.model)
-    lora_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), contaminated_model)
+    base_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), use_adapter=False)
+    lora_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), use_adapter=True)
 
     hybrid_pred = np.zeros(len(test_truth), dtype=int)
     for stage_name in STAGE_NAMES:
         scores = stage_scores[stage_name][test_truth.index.to_numpy()]
         hybrid_pred |= (scores >= calibrated[stage_name]).astype(int)
     keep = hybrid_pred == 0
-    base_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), prober.model)
-    lora_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), contaminated_model)
+    base_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), use_adapter=False)
+    lora_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), use_adapter=True)
 
     accuracy_impact = {
         "Clean Base Model": {

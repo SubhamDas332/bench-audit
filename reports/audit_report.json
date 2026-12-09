@@ -7,7 +7,7 @@
     "Stage 1: Exact N-gram": 0.5499999999999999,
     "Stage 2: MinHash-LSH": 0.32499999999999996,
     "Stage 3: Dense Embeddings": 0.875,
-    "Stage 4: Behavioral Probing": 0.6
+    "Stage 4: Behavioral Probing": 0.725
   },
   "test_evaluation": {
     "Stage 1: Exact N-gram": {
@@ -66,20 +66,20 @@
     },
     "Stage 4: Behavioral Probing": {
       "metrics": {
-        "Precision": 0.1111111111111111,
-        "Recall": 0.016666666666666666,
-        "F1": 0.028985507246376812,
-        "FPR": 0.03333333333333333,
-        "Accuracy": 0.7766666666666666,
-        "ROC-AUC": 0.4690190972222223,
-        "PR-AUC": 0.18136183617492385
+        "Precision": 0.2222222222222222,
+        "Recall": 0.03333333333333333,
+        "F1": 0.057971014492753624,
+        "FPR": 0.029166666666666667,
+        "Accuracy": 0.7833333333333333,
+        "ROC-AUC": 0.5435156250000001,
+        "PR-AUC": 0.2294833246157308
       },
       "leak_type_recall": {
         "exact": 0.03333333333333333,
-        "buried": 0.0,
+        "buried": 0.03333333333333333,
         "noisy": 0.03333333333333333,
-        "paraphrased": 0.0,
-        "clean": 0.03333333333333333
+        "paraphrased": 0.03333333333333333,
+        "clean": 0.029166666666666667
       }
     },
     "Data Funnel (Stage 1 OR Stage 2)": {
@@ -99,58 +99,58 @@
     },
     "Full Hybrid Pipeline (Stage 1 OR Stage 2 OR Stage 3 OR Stage 4)": {
       "metrics": {
-        "Precision": 0.6785714285714286,
+        "Precision": 0.7089552238805971,
         "Recall": 0.7916666666666666,
-        "F1": 0.7307692307692307,
-        "FPR": 0.09375
+        "F1": 0.7480314960629921,
+        "FPR": 0.08125
       },
       "leak_type_recall": {
         "exact": 1.0,
         "buried": 1.0,
         "noisy": 0.3333333333333333,
         "paraphrased": 0.8333333333333334,
-        "clean": 0.09375
+        "clean": 0.08125
       }
     }
   },
   "lsh_benchmark": [
     {
       "corpus_size": 1000,
-      "lsh_mean_ms": 0.40637495694682,
-      "brute_mean_ms": 15.745386847993359,
+      "lsh_mean_ms": 0.40290041361004114,
+      "brute_mean_ms": 15.749019628856331,
       "candidate_reduction_ratio": 1.0
     },
     {
       "corpus_size": 2000,
-      "lsh_mean_ms": 0.4179440380539745,
-      "brute_mean_ms": 34.034332243027166,
+      "lsh_mean_ms": 0.411070859991014,
+      "brute_mean_ms": 33.93911270541139,
       "candidate_reduction_ratio": 1.0
     },
     {
       "corpus_size": 4000,
-      "lsh_mean_ms": 0.43076726142317057,
-      "brute_mean_ms": 68.28557289554738,
+      "lsh_mean_ms": 0.44232289073988795,
+      "brute_mean_ms": 67.75134115014225,
       "candidate_reduction_ratio": 1.0
     },
     {
       "corpus_size": 8000,
-      "lsh_mean_ms": 0.4844615119509399,
-      "brute_mean_ms": 138.90272938879207,
+      "lsh_mean_ms": 0.4766138445120305,
+      "brute_mean_ms": 137.89365535485558,
       "candidate_reduction_ratio": 0.9999991322758668
     }
   ],
   "accuracy_impact": {
     "Clean Base Model": {
-      "raw_accuracy": 0.5466666666666666,
-      "contaminated_accuracy": 0.6,
-      "decontaminated_accuracy": 0.558695652173913,
-      "inflation_delta": 0.04130434782608694
+      "raw_accuracy": 0.54,
+      "contaminated_accuracy": 0.5583333333333333,
+      "decontaminated_accuracy": 0.5708154506437768,
+      "inflation_delta": -0.012482117310443464
     },
     "LoRA-Contaminated Model": {
-      "raw_accuracy": 0.5466666666666666,
-      "contaminated_accuracy": 0.6,
-      "decontaminated_accuracy": 0.558695652173913,
-      "inflation_delta": 0.04130434782608694
+      "raw_accuracy": 0.5816666666666667,
+      "contaminated_accuracy": 0.7333333333333333,
+      "decontaminated_accuracy": 0.5643776824034334,
+      "inflation_delta": 0.16895565092989984
     }
   },
   "threshold_sweep": [
@@ -1156,290 +1156,290 @@
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.05,
-      "Precision": 0.1989247311827957,
-      "Recall": 0.925,
-      "F1": 0.3274336283185841,
-      "FPR": 0.93125,
-      "Accuracy": 0.24
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.075,
-      "Precision": 0.19161676646706588,
-      "Recall": 0.8,
-      "F1": 0.30917874396135264,
-      "FPR": 0.84375,
-      "Accuracy": 0.285
+      "Precision": 0.20512820512820512,
+      "Recall": 1.0,
+      "F1": 0.3404255319148936,
+      "FPR": 0.96875,
+      "Accuracy": 0.225
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.1,
-      "Precision": 0.19718309859154928,
-      "Recall": 0.7,
-      "F1": 0.3076923076923077,
-      "FPR": 0.7125,
-      "Accuracy": 0.37
+      "Precision": 0.20994475138121546,
+      "Recall": 0.95,
+      "F1": 0.3438914027149321,
+      "FPR": 0.89375,
+      "Accuracy": 0.275
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.125,
-      "Precision": 0.20454545454545456,
-      "Recall": 0.675,
-      "F1": 0.313953488372093,
-      "FPR": 0.65625,
-      "Accuracy": 0.41
+      "Precision": 0.2147239263803681,
+      "Recall": 0.875,
+      "F1": 0.3448275862068966,
+      "FPR": 0.8,
+      "Accuracy": 0.335
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.15,
-      "Precision": 0.2,
-      "Recall": 0.575,
-      "F1": 0.2967741935483871,
-      "FPR": 0.575,
-      "Accuracy": 0.455
+      "Precision": 0.21333333333333335,
+      "Recall": 0.8,
+      "F1": 0.3368421052631579,
+      "FPR": 0.7375,
+      "Accuracy": 0.37
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.175,
-      "Precision": 0.18627450980392157,
-      "Recall": 0.475,
-      "F1": 0.2676056338028169,
-      "FPR": 0.51875,
-      "Accuracy": 0.48
+      "Precision": 0.21739130434782608,
+      "Recall": 0.75,
+      "F1": 0.33707865168539325,
+      "FPR": 0.675,
+      "Accuracy": 0.41
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.2,
-      "Precision": 0.17045454545454544,
-      "Recall": 0.375,
-      "F1": 0.234375,
-      "FPR": 0.45625,
-      "Accuracy": 0.51
+      "Precision": 0.20930232558139536,
+      "Recall": 0.675,
+      "F1": 0.31952662721893493,
+      "FPR": 0.6375,
+      "Accuracy": 0.425
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.22499999999999998,
-      "Precision": 0.1794871794871795,
-      "Recall": 0.35,
-      "F1": 0.23728813559322035,
-      "FPR": 0.4,
-      "Accuracy": 0.55
+      "Precision": 0.21739130434782608,
+      "Recall": 0.625,
+      "F1": 0.3225806451612903,
+      "FPR": 0.5625,
+      "Accuracy": 0.475
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.25,
-      "Precision": 0.1917808219178082,
-      "Recall": 0.35,
-      "F1": 0.24778761061946902,
-      "FPR": 0.36875,
-      "Accuracy": 0.575
+      "Precision": 0.22549019607843138,
+      "Recall": 0.575,
+      "F1": 0.323943661971831,
+      "FPR": 0.49375,
+      "Accuracy": 0.52
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.27499999999999997,
-      "Precision": 0.1875,
-      "Recall": 0.3,
-      "F1": 0.23076923076923078,
-      "FPR": 0.325,
-      "Accuracy": 0.6
+      "Precision": 0.23333333333333334,
+      "Recall": 0.525,
+      "F1": 0.3230769230769231,
+      "FPR": 0.43125,
+      "Accuracy": 0.56
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.3,
-      "Precision": 0.1896551724137931,
-      "Recall": 0.275,
-      "F1": 0.22448979591836735,
-      "FPR": 0.29375,
-      "Accuracy": 0.62
+      "Precision": 0.24705882352941178,
+      "Recall": 0.525,
+      "F1": 0.336,
+      "FPR": 0.4,
+      "Accuracy": 0.585
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.32499999999999996,
-      "Precision": 0.19148936170212766,
-      "Recall": 0.225,
-      "F1": 0.20689655172413793,
-      "FPR": 0.2375,
-      "Accuracy": 0.655
+      "Precision": 0.25316455696202533,
+      "Recall": 0.5,
+      "F1": 0.33613445378151263,
+      "FPR": 0.36875,
+      "Accuracy": 0.605
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.35,
-      "Precision": 0.1794871794871795,
-      "Recall": 0.175,
-      "F1": 0.17721518987341772,
-      "FPR": 0.2,
-      "Accuracy": 0.675
+      "Precision": 0.2702702702702703,
+      "Recall": 0.5,
+      "F1": 0.3508771929824561,
+      "FPR": 0.3375,
+      "Accuracy": 0.63
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.37499999999999994,
-      "Precision": 0.20588235294117646,
-      "Recall": 0.175,
-      "F1": 0.1891891891891892,
-      "FPR": 0.16875,
-      "Accuracy": 0.7
+      "Precision": 0.30158730158730157,
+      "Recall": 0.475,
+      "F1": 0.36893203883495146,
+      "FPR": 0.275,
+      "Accuracy": 0.675
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.39999999999999997,
-      "Precision": 0.2222222222222222,
-      "Recall": 0.15,
-      "F1": 0.1791044776119403,
-      "FPR": 0.13125,
-      "Accuracy": 0.725
+      "Precision": 0.2692307692307692,
+      "Recall": 0.35,
+      "F1": 0.30434782608695654,
+      "FPR": 0.2375,
+      "Accuracy": 0.68
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.42499999999999993,
-      "Precision": 0.25,
-      "Recall": 0.15,
-      "F1": 0.1875,
-      "FPR": 0.1125,
-      "Accuracy": 0.74
+      "Precision": 0.2619047619047619,
+      "Recall": 0.275,
+      "F1": 0.2682926829268293,
+      "FPR": 0.19375,
+      "Accuracy": 0.7
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.44999999999999996,
-      "Precision": 0.19047619047619047,
-      "Recall": 0.1,
-      "F1": 0.13114754098360656,
-      "FPR": 0.10625,
-      "Accuracy": 0.735
+      "Precision": 0.3055555555555556,
+      "Recall": 0.275,
+      "F1": 0.2894736842105263,
+      "FPR": 0.15625,
+      "Accuracy": 0.73
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.475,
-      "Precision": 0.15789473684210525,
-      "Recall": 0.075,
-      "F1": 0.1016949152542373,
-      "FPR": 0.1,
-      "Accuracy": 0.735
+      "Precision": 0.3125,
+      "Recall": 0.25,
+      "F1": 0.2777777777777778,
+      "FPR": 0.1375,
+      "Accuracy": 0.74
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.49999999999999994,
-      "Precision": 0.07692307692307693,
-      "Recall": 0.025,
-      "F1": 0.03773584905660377,
-      "FPR": 0.075,
-      "Accuracy": 0.745
+      "Precision": 0.34615384615384615,
+      "Recall": 0.225,
+      "F1": 0.2727272727272727,
+      "FPR": 0.10625,
+      "Accuracy": 0.76
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.525,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.04375,
+      "Precision": 0.3333333333333333,
+      "Recall": 0.175,
+      "F1": 0.22950819672131148,
+      "FPR": 0.0875,
       "Accuracy": 0.765
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.5499999999999999,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0375,
-      "Accuracy": 0.77
+      "Precision": 0.3,
+      "Recall": 0.15,
+      "F1": 0.2,
+      "FPR": 0.0875,
+      "Accuracy": 0.76
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.575,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.03125,
-      "Accuracy": 0.775
-    },
-    {
-      "Stage": "Stage 4: Behavioral Probing",
-      "Threshold": 0.6,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.025,
+      "Precision": 0.375,
+      "Recall": 0.15,
+      "F1": 0.21428571428571427,
+      "FPR": 0.0625,
       "Accuracy": 0.78
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.6,
+      "Precision": 0.3076923076923077,
+      "Recall": 0.1,
+      "F1": 0.1509433962264151,
+      "FPR": 0.05625,
+      "Accuracy": 0.775
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.625,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0125,
-      "Accuracy": 0.79
+      "Precision": 0.2727272727272727,
+      "Recall": 0.075,
+      "F1": 0.11764705882352941,
+      "FPR": 0.05,
+      "Accuracy": 0.775
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.65,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0125,
+      "Precision": 0.375,
+      "Recall": 0.075,
+      "F1": 0.125,
+      "FPR": 0.03125,
       "Accuracy": 0.79
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.675,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0125,
-      "Accuracy": 0.79
+      "Precision": 0.2857142857142857,
+      "Recall": 0.05,
+      "F1": 0.0851063829787234,
+      "FPR": 0.03125,
+      "Accuracy": 0.785
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.7,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.00625,
-      "Accuracy": 0.795
+      "Precision": 0.2857142857142857,
+      "Recall": 0.05,
+      "F1": 0.0851063829787234,
+      "FPR": 0.03125,
+      "Accuracy": 0.785
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.725,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.00625,
-      "Accuracy": 0.795
+      "Precision": 0.3333333333333333,
+      "Recall": 0.05,
+      "F1": 0.08695652173913043,
+      "FPR": 0.025,
+      "Accuracy": 0.79
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.75,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0,
-      "Accuracy": 0.8
+      "Precision": 0.3333333333333333,
+      "Recall": 0.05,
+      "F1": 0.08695652173913043,
+      "FPR": 0.025,
+      "Accuracy": 0.79
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.775,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0,
-      "Accuracy": 0.8
+      "Precision": 0.25,
+      "Recall": 0.025,
+      "F1": 0.045454545454545456,
+      "FPR": 0.01875,
+      "Accuracy": 0.79
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.7999999999999999,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0,
-      "Accuracy": 0.8
+      "Precision": 0.3333333333333333,
+      "Recall": 0.025,
+      "F1": 0.046511627906976744,
+      "FPR": 0.0125,
+      "Accuracy": 0.795
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
       "Threshold": 0.825,
-      "Precision": 0.0,
-      "Recall": 0.0,
-      "F1": 0.0,
-      "FPR": 0.0,
-      "Accuracy": 0.8
+      "Precision": 0.3333333333333333,
+      "Recall": 0.025,
+      "F1": 0.046511627906976744,
+      "FPR": 0.0125,
+      "Accuracy": 0.795
     },
     {
       "Stage": "Stage 4: Behavioral Probing",
@@ -1447,8 +1447,8 @@
       "Precision": 0.0,
       "Recall": 0.0,
       "F1": 0.0,
-      "FPR": 0.0,
-      "Accuracy": 0.8
+      "FPR": 0.00625,
+      "Accuracy": 0.795
     },
     {
       "Stage": "Stage 4: Behavioral Probing",

@@ -1,3 +1,5 @@
+import gc
+from contextlib import nullcontext
 import numpy as np
 import torch
 from rouge_score import rouge_scorer
@@ -19,7 +21,7 @@ def split_question_suffix(text: str):
     words = str(text).split()
     if not words:
         return "", ""
-    midpoint = max(1, len(words)//2)
+    midpoint = max(1, len(words) // 2)
     return " ".join(words[:midpoint]), " ".join(words[midpoint:])
 
 
@@ -33,7 +35,7 @@ def cyclic_option_permutations(choices, answer_idx=None):
 
 class ModelBehavioralProber:
     def __init__(self, model_name="Qwen/Qwen2.5-1.5B", simulate_contamination=True,
-                 lora_r=16, lora_alpha=32, epochs=3, max_train_items=None):
+                 lora_r=16, lora_alpha=32, epochs=4, max_train_items=None):
         self.model_name = model_name
         self.simulate_contamination = simulate_contamination
         self.lora_r = lora_r
@@ -47,9 +49,17 @@ class ModelBehavioralProber:
         self.contaminated_model = None
         self.scorer = rouge_scorer.RougeScorer(["rougeL"], use_stemmer=True)
 
+    def _adapter_ctx(self, use_adapter: bool):
+        if not use_adapter and self.contaminated_model is not None and hasattr(self.contaminated_model, "disable_adapter"):
+            return self.contaminated_model.disable_adapter()
+        return nullcontext()
+
     def load(self):
         if AutoModelForCausalLM is None:
             raise RuntimeError("transformers and peft are required")
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         self.tokenizer = AutoTokenizer.from_pretrained(self.model_name)
         if self.tokenizer.pad_token_id is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
@@ -68,124 +78,137 @@ class ModelBehavioralProber:
         if not self.simulate_contamination or LoraConfig is None:
             self.contaminated_model = self.model
             return self.contaminated_model
-        rows = contaminated_rows
-        if self.max_train_items:
-            rows = rows[:self.max_train_items]
+        gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        rows = contaminated_rows[:self.max_train_items] if self.max_train_items else contaminated_rows
         texts = []
         for row in rows:
             choices = row["choices"]
             letter = LETTERS[int(row["answer_idx"])]
-            text = (
-                f"{row['formatted_text']}\n"
+            opts = "".join(f"{LETTERS[i]}: {choices[i]}\n" for i in range(4))
+            texts.append(
+                f"Question: {row['formatted_text']}\nOptions:\n{opts}"
                 f"Answer: {letter}. {choices[int(row['answer_idx'])]}"
             )
-            texts.append(text)
         config = LoraConfig(
             r=self.lora_r, lora_alpha=self.lora_alpha,
             target_modules=["q_proj", "v_proj"],
             lora_dropout=0.05, bias="none", task_type="CAUSAL_LM"
         )
         model = get_peft_model(self.model, config)
+        model.config.use_cache = False
+        if hasattr(model, "enable_input_require_grads"):
+            model.enable_input_require_grads()
+        if hasattr(model, "gradient_checkpointing_enable"):
+            model.gradient_checkpointing_enable()
         model.train()
-        optimizer = torch.optim.AdamW(model.parameters(), lr=2e-5)
-        batch_size = 2 if self.device.type == "cuda" else 1
+        optimizer = torch.optim.AdamW(model.parameters(), lr=2e-4)
+        grad_accum = 4
+        optimizer.zero_grad(set_to_none=True)
         for _ in range(self.epochs):
-            for start in range(0, len(texts), batch_size):
-                batch = texts[start:start+batch_size]
+            for step, text in enumerate(texts):
                 inputs = self.tokenizer(
-                    batch, return_tensors="pt", padding=True,
-                    truncation=True, max_length=512
+                    text, return_tensors="pt", truncation=True, max_length=384
                 ).to(self.device)
-                outputs = model(**inputs, labels=inputs["input_ids"])
-                loss = outputs.loss
-                optimizer.zero_grad(set_to_none=True)
+                loss = model(**inputs, labels=inputs["input_ids"]).loss / grad_accum
                 loss.backward()
-                torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
-                optimizer.step()
-                if self.device.type == "cuda":
-                    torch.cuda.empty_cache()
+                if (step + 1) % grad_accum == 0 or (step + 1) == len(texts):
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+                    optimizer.step()
+                    optimizer.zero_grad(set_to_none=True)
+        if hasattr(model, "gradient_checkpointing_disable"):
+            model.gradient_checkpointing_disable()
+        model.config.use_cache = True
         model.eval()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
         self.contaminated_model = model
         return model
 
-    def _answer_logprob(self, model, prompt: str) -> float:
-        inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512).to(self.device)
-        with torch.no_grad():
-            logits = model(**inputs).logits
-        letter_ids = [
-            self.tokenizer.encode(letter, add_special_tokens=False)[-1]
-            for letter in LETTERS
-        ]
-        next_logits = logits[0, -1, letter_ids].float()
-        return float(torch.log_softmax(next_logits, dim=-1)[0].cpu())
-
     def option_sensitivity_score(self, text: str, choices, answer_idx: int,
-                                 model=None) -> tuple[float, float, float]:
-        model = model or self.model
-        empty = self.tokenizer("Question: \nAnswer:", return_tensors="pt").to(self.device)
-        with torch.no_grad():
-            empty_logits = model(**empty).logits[0, -1].float()
+                                 model=None, use_adapter: bool = True) -> tuple[float, float, float]:
+        active_model = model or self.contaminated_model or self.model
         letter_ids = [
             self.tokenizer.encode(letter, add_special_tokens=False)[-1]
             for letter in LETTERS
         ]
-        prior = torch.log_softmax(empty_logits[letter_ids], dim=-1)
-        original_probs = []
-        permuted_correct_probs = []
-        original_correct_letter = LETTERS[answer_idx]
-        for shift, permuted, shifted_answer in cyclic_option_permutations(choices, answer_idx):
-            prompt = f"Question: {text}\nOptions:\n"
-            prompt += "".join(f"{LETTERS[i]}: {permuted[i]}\n" for i in range(4))
-            prompt += "Answer:"
-            inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512).to(self.device)
+        with self._adapter_ctx(use_adapter):
+            empty = self.tokenizer("Question: \nAnswer:", return_tensors="pt").to(self.device)
             with torch.no_grad():
-                logits = model(**inputs).logits[0, -1].float()
-            probs = torch.log_softmax(logits[letter_ids], dim=-1) - prior
-            probs = probs.cpu().numpy()
-            if shift == 0:
-                original_probs = probs
-                correct_index = shifted_answer
-                original_correct = probs[correct_index]
-            else:
-                permuted_correct_probs.append(probs[shifted_answer])
+                empty_logits = active_model(**empty).logits[0, -1].float()
+            prior = torch.log_softmax(empty_logits[letter_ids], dim=-1)
+            original_probs = []
+            permuted_correct_probs = []
+            original_correct = 0.0
+            for shift, permuted, shifted_answer in cyclic_option_permutations(choices, answer_idx):
+                prompt = f"Question: {text}\nOptions:\n"
+                prompt += "".join(f"{LETTERS[i]}: {permuted[i]}\n" for i in range(4))
+                prompt += "Answer:"
+                inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=384).to(self.device)
+                with torch.no_grad():
+                    logits = active_model(**inputs).logits[0, -1].float()
+                probs = (torch.log_softmax(logits[letter_ids], dim=-1) - prior).cpu().numpy()
+                if shift == 0:
+                    original_probs = probs
+                    original_correct = float(probs[shifted_answer])
+                else:
+                    permuted_correct_probs.append(float(probs[shifted_answer]))
         predicted = int(np.argmax(original_probs))
         accuracy = 1.0 if predicted == answer_idx else 0.0
-        mean_perm = float(np.mean(permuted_correct_probs)) if permuted_correct_probs else float(original_correct)
-        drop = max(0.0, float(original_correct)-mean_perm)
+        mean_perm = float(np.mean(permuted_correct_probs)) if permuted_correct_probs else original_correct
+        drop = max(0.0, original_correct - mean_perm)
         sensitivity = float(np.clip(drop / np.log(10), 0.0, 1.0))
-        return accuracy, sensitivity, float(original_correct)
+        return accuracy, sensitivity, original_correct
 
-    def completion_score(self, text: str, model=None) -> float:
-        model = model or self.model
+    def completion_score(self, text: str, model=None, use_adapter: bool = True) -> float:
+        active_model = model or self.contaminated_model or self.model
         prefix, target = split_question_suffix(text)
-        prompt = f"Continue the following text:\n{prefix}"
+        prompt = f"Question: {prefix}"
         inputs = self.tokenizer(prompt, return_tensors="pt").to(self.device)
-        with torch.no_grad():
-            output = model.generate(
-                **inputs, do_sample=False, max_new_tokens=48,
-                pad_token_id=self.tokenizer.eos_token_id
-            )
+        with self._adapter_ctx(use_adapter):
+            with torch.no_grad():
+                output = active_model.generate(
+                    **inputs, do_sample=False, max_new_tokens=48,
+                    pad_token_id=self.tokenizer.eos_token_id
+                )
         continuation = self.tokenizer.decode(output[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
         return float(self.scorer.score(target, continuation)["rougeL"].fmeasure)
 
-    def score_rows(self, rows):
+    def score_rows(self, rows, use_adapter: bool = True):
         scores = []
         accuracies = []
         for row in rows:
-            completion = self.completion_score(row["formatted_text"], self.model)
+            completion = self.completion_score(row["formatted_text"], use_adapter=use_adapter)
             accuracy, sensitivity, _ = self.option_sensitivity_score(
-                row["formatted_text"], row["choices"], int(row["answer_idx"]), self.model
+                row["formatted_text"], row["choices"], int(row["answer_idx"]), use_adapter=use_adapter
             )
-            scores.append((completion + sensitivity)/2)
+            scores.append((completion + sensitivity) / 2)
             accuracies.append(accuracy)
         return np.asarray(scores, dtype=np.float64), np.asarray(accuracies, dtype=np.float64)
 
-    def evaluate_mmlu_accuracy(self, rows, model=None):
-        model = model or self.model
-        correct = 0
-        for row in rows:
-            accuracy, _, _ = self.option_sensitivity_score(
-                row["formatted_text"], row["choices"], int(row["answer_idx"]), model
-            )
-            correct += accuracy
+    def evaluate_mmlu_accuracy(self, rows, model=None, use_adapter: bool = True):
+        active_model = model or self.contaminated_model or self.model
+        letter_ids = [
+            self.tokenizer.encode(letter, add_special_tokens=False)[-1]
+            for letter in LETTERS
+        ]
+        with self._adapter_ctx(use_adapter):
+            empty = self.tokenizer("Question: \nAnswer:", return_tensors="pt").to(self.device)
+            with torch.no_grad():
+                empty_logits = active_model(**empty).logits[0, -1].float()
+            prior = torch.log_softmax(empty_logits[letter_ids], dim=-1)
+            correct = 0
+            for row in rows:
+                choices = row["choices"]
+                answer_idx = int(row["answer_idx"])
+                prompt = f"Question: {row['formatted_text']}\nOptions:\n"
+                prompt += "".join(f"{LETTERS[i]}: {choices[i]}\n" for i in range(4))
+                prompt += "Answer:"
+                inputs = self.tokenizer(prompt, return_tensors="pt", truncation=True, max_length=384).to(self.device)
+                with torch.no_grad():
+                    logits = active_model(**inputs).logits[0, -1].float()
+                probs = (torch.log_softmax(logits[letter_ids], dim=-1) - prior).cpu().numpy()
+                if int(np.argmax(probs)) == answer_idx:
+                    correct += 1
         return correct / max(1, len(rows))
