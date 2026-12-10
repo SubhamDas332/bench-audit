@@ -1,13 +1,37 @@
 import json
 from pathlib import Path
 
-import pandas as pd
-
 
 def write_json(path, payload):
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, ensure_ascii=False)
+
+
+def write_audit_artifacts(reports_dir, test_truth, stage_scores):
+    reports_dir = Path(reports_dir)
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    flagged_path = reports_dir / "flagged_matches.jsonl"
+    clean_path = reports_dir / "decontaminated_eval.jsonl"
+
+    with open(flagged_path, "w", encoding="utf-8") as f_flag, open(clean_path, "w", encoding="utf-8") as f_clean:
+        for idx, row in test_truth.iterrows():
+            record = {
+                "index": int(idx),
+                "subject": str(row.get("subject", "")),
+                "leak_type": str(row["leak_type"]),
+                "is_contaminated": int(row["is_contaminated"]),
+                "meta_probability": round(float(row["meta_probability"]), 4),
+                "stage_scores": {
+                    stage: round(float(scores[idx]), 4)
+                    for stage, scores in stage_scores.items()
+                },
+                "formatted_text": str(row["formatted_text"]),
+            }
+            if int(row["meta_pred"]) == 1:
+                f_flag.write(json.dumps(record, ensure_ascii=False) + "\n")
+            else:
+                f_clean.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 def write_markdown(path, report):
@@ -20,50 +44,65 @@ def write_markdown(path, report):
         "|---|---:|",
     ]
     for name, threshold in report["thresholds"].items():
-        lines.append(f"| {name} | {threshold:.6f} |")
+        lines.append(f"| {name} | {threshold:.4f} |")
 
-    lines += ["", "## Held-Out Test Metrics", "",
-              "| Pipeline | Precision | Recall | F1 | FPR | ROC-AUC | PR-AUC |",
-              "|---|---:|---:|---:|---:|---:|---:|"]
+    lines += [
+        "",
+        "## Held-Out Test Metrics",
+        "",
+        "| Pipeline | Precision | Recall | F1 | FPR | ROC-AUC | PR-AUC |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
     for name, record in report["test_evaluation"].items():
         m = record["metrics"]
         lines.append(
-            f"| {name} | {m['Precision']:.6f} | {m['Recall']:.6f} | "
-            f"{m['F1']:.6f} | {m['FPR']:.6f} | "
-            f"{m.get('ROC-AUC', 'N/A') if isinstance(m.get('ROC-AUC'), str) else m.get('ROC-AUC', 0):.6f} | "
-            f"{m.get('PR-AUC', 'N/A') if isinstance(m.get('PR-AUC'), str) else m.get('PR-AUC', 0):.6f} |"
+            f"| {name} | {m['Precision']:.4f} | {m['Recall']:.4f} | "
+            f"{m['F1']:.4f} | {m['FPR']:.4f} | "
+            f"{m['ROC-AUC']:.4f} | {m['PR-AUC']:.4f} |"
         )
 
-    lines += ["", "## Leak-Type Recall Matrix", "",
-              "| Pipeline | exact | buried | noisy | paraphrased | clean FPR |",
-              "|---|---:|---:|---:|---:|---:|"]
+    lines += [
+        "",
+        "## Leak-Type Recall Matrix",
+        "",
+        "| Pipeline | exact | buried | noisy | paraphrased | clean FPR |",
+        "|---|---:|---:|---:|---:|---:|",
+    ]
     for name, record in report["test_evaluation"].items():
         matrix = record["leak_type_recall"]
         lines.append(
-            f"| {name} | {matrix['exact']:.6f} | {matrix['buried']:.6f} | "
-            f"{matrix['noisy']:.6f} | {matrix['paraphrased']:.6f} | "
-            f"{matrix['clean']:.6f} |"
+            f"| {name} | {matrix['exact']:.4f} | {matrix['buried']:.4f} | "
+            f"{matrix['noisy']:.4f} | {matrix['paraphrased']:.4f} | "
+            f"{matrix['clean']:.4f} |"
         )
 
-    lines += ["", "## LSH Scaling Benchmark", "",
-              "| Corpus size | LSH mean ms/query | Brute force ms/query | Candidate reduction |",
-              "|---:|---:|---:|---:|"]
+    lines += [
+        "",
+        "## LSH Scaling Benchmark",
+        "",
+        "| Corpus size | LSH mean ms/query | Brute force ms/query | Candidate reduction |",
+        "|---:|---:|---:|---:|",
+    ]
     for row in report["lsh_benchmark"]:
         lines.append(
-            f"| {row['corpus_size']} | {row['lsh_mean_ms']:.6f} | "
-            f"{row['brute_mean_ms']:.6f} | {row['candidate_reduction_ratio']:.6f} |"
+            f"| {row['corpus_size']} | {row['lsh_mean_ms']:.4f} | "
+            f"{row['brute_mean_ms']:.4f} | {row['candidate_reduction_ratio']:.6f} |"
         )
 
-    lines += ["", "## Benchmark Accuracy Impact", "",
-              "| Model | Raw MMLU | Contaminated subset | Decontaminated clean | Inflation delta |",
-              "|---|---:|---:|---:|---:|"]
+    lines += [
+        "",
+        "## Benchmark Accuracy Impact",
+        "",
+        "| Model | Raw MMLU | Contaminated subset | Decontaminated clean | Inflation delta |",
+        "|---|---:|---:|---:|---:|",
+    ]
     for model_name, impact in report["accuracy_impact"].items():
         lines.append(
-            f"| {model_name} | {impact['raw_accuracy']:.6f} | "
-            f"{impact['contaminated_accuracy']:.6f} | "
-            f"{impact['decontaminated_accuracy']:.6f} | "
-            f"{impact['inflation_delta']:.6f} |"
+            f"| {model_name} | {impact['raw_accuracy']:.4f} | "
+            f"{impact['contaminated_accuracy']:.4f} | "
+            f"{impact['decontaminated_accuracy']:.4f} | "
+            f"{impact['inflation_delta']:.4f} |"
         )
 
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    Path(path).write_text("\n".join(lines)+"\n", encoding="utf-8")
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")

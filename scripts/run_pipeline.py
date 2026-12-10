@@ -22,7 +22,7 @@ def run(config_path: str):
     from bench_audit.stage4_probing import ModelBehavioralProber
     from bench_audit.evaluator import STAGE_NAMES, sweep_thresholds, evaluate_on_test
     from bench_audit.plotting import plot_threshold_sweep, plot_lsh_scaling, plot_leak_heatmap
-    from bench_audit.report import write_json, write_markdown
+    from bench_audit.report import write_audit_artifacts, write_json, write_markdown
 
     cfg = AuditConfig.from_yaml(config_path)
     logging.info("Loaded configuration from %s", config_path)
@@ -80,7 +80,7 @@ def run(config_path: str):
     thresholds_grid = np.linspace(0.05, 0.95, cfg.threshold_grid_steps)
     sweep, calibrated = sweep_thresholds(truth, stage_scores, thresholds_grid, cfg.max_fpr)
     sweep.to_csv(reports/"threshold_sweep.csv", index=False)
-    test_evaluation, test_truth = evaluate_on_test(truth, stage_scores, calibrated)
+    test_evaluation, test_truth = evaluate_on_test(truth, stage_scores, calibrated, max_fpr=cfg.max_fpr)
 
     start = time.time()
     lsh_benchmark = benchmark_lsh_vs_bruteforce(
@@ -95,11 +95,8 @@ def run(config_path: str):
     base_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), use_adapter=False)
     lora_contaminated_acc = prober.evaluate_mmlu_accuracy(test_contaminated.to_dict("records"), use_adapter=True)
 
-    hybrid_pred = np.zeros(len(test_truth), dtype=int)
-    for stage_name in STAGE_NAMES:
-        scores = stage_scores[stage_name][test_truth.index.to_numpy()]
-        hybrid_pred |= (scores >= calibrated[stage_name]).astype(int)
-    keep = hybrid_pred == 0
+    keep = test_truth["meta_pred"].to_numpy() == 0
+    write_audit_artifacts(reports, test_truth, stage_scores)
     base_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), use_adapter=False)
     lora_decontaminated_acc = prober.evaluate_mmlu_accuracy(test_truth.iloc[np.flatnonzero(keep)].to_dict("records"), use_adapter=True)
 

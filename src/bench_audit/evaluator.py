@@ -3,8 +3,17 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import precision_recall_curve, precision_score, recall_score
-from sklearn.metrics import accuracy_score, f1_score, roc_auc_score, average_precision_score
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import (
+    accuracy_score,
+    average_precision_score,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 
 STAGE_NAMES = [
@@ -62,56 +71,106 @@ def auc_scores(y_true, scores):
     )
 
 
-def evaluate_on_test(truth, stage_scores, thresholds):
+def fit_meta_classifier(truth, stage_scores, thresholds, max_fpr=0.025):
+    X_all = np.column_stack([
+        np.asarray(stage_scores[name], dtype=float) for name in STAGE_NAMES
+    ])
+    val = truth[truth["split"] == "val"]
+    y_val = val["is_contaminated"].to_numpy(dtype=int)
+    X_val = X_all[val.index]
+
+    if len(np.unique(y_val)) < 2:
+        norm = np.column_stack([
+            np.asarray(stage_scores[name], dtype=float) / max(thresholds[name], 1e-6)
+            for name in STAGE_NAMES
+        ])
+        meta_scores = np.clip(norm.max(axis=1) / 2.0, 0.0, 1.0)
+        return None, 0.5, meta_scores
+
+    clf = Pipeline([
+        ("scaler", StandardScaler()),
+        ("lr", LogisticRegression(C=1.0, class_weight="balanced", random_state=42)),
+    ])
+    clf.fit(X_val, y_val)
+    val_probs = clf.predict_proba(X_val)[:, 1]
+    all_probs = clf.predict_proba(X_all)[:, 1]
+
+    candidates = []
+    for t in np.linspace(0.10, 0.95, 86):
+        m = threshold_metrics(y_val, val_probs, float(t))
+        candidates.append((m, float(t)))
+    eligible = [(m, t) for m, t in candidates if m["FPR"] <= max_fpr]
+    pool = eligible if eligible else candidates
+    _, chosen_t = max(pool, key=lambda pair: (pair[0]["F1"], -pair[1]))
+    return clf, float(chosen_t), all_probs
+
+
+def _leak_recall_breakdown(test_df, predicted):
+    matrix = {}
+    for leak_type in ["exact", "buried", "noisy", "paraphrased"]:
+        mask = test_df["leak_type"].to_numpy() == leak_type
+        matrix[leak_type] = float(predicted[mask].mean()) if mask.any() else 0.0
+    clean_mask = test_df["leak_type"].to_numpy() == "clean"
+    matrix["clean"] = float(predicted[clean_mask].mean()) if clean_mask.any() else 0.0
+    return matrix
+
+
+def evaluate_on_test(truth, stage_scores, thresholds, max_fpr=0.025):
     test = truth[truth["split"] == "test"].copy()
     y_test = test["is_contaminated"].to_numpy(dtype=int)
     metrics = {}
     predictions = {}
+    norm_scores = {}
 
     for stage_name in STAGE_NAMES:
         scores = np.asarray(stage_scores[stage_name][test.index], dtype=float)
         predicted = (scores >= thresholds[stage_name]).astype(int)
         predictions[stage_name] = predicted
+        norm_scores[stage_name] = scores / max(thresholds[stage_name], 1e-6)
         base = threshold_metrics(y_test, scores, thresholds[stage_name])
         roc_auc, pr_auc = auc_scores(y_test, scores)
         base["ROC-AUC"] = roc_auc
         base["PR-AUC"] = pr_auc
-        matrix = {}
-        for leak_type in ["exact", "buried", "noisy", "paraphrased"]:
-            mask = test["leak_type"].to_numpy() == leak_type
-            matrix[leak_type] = float(predicted[mask].mean()) if mask.any() else 0.0
-        clean_mask = test["leak_type"].to_numpy() == "clean"
-        matrix["clean"] = float(predicted[clean_mask].mean()) if clean_mask.any() else 0.0
-        metrics[stage_name] = {"metrics": base, "leak_type_recall": matrix}
-
-    data_predictions = {
-        "Data Funnel (Stage 1 OR Stage 2)": (
-            predictions["Stage 1: Exact N-gram"] |
-            predictions["Stage 2: MinHash-LSH"]
-        ),
-        "Full Hybrid Pipeline (Stage 1 OR Stage 2 OR Stage 3 OR Stage 4)": (
-            predictions["Stage 1: Exact N-gram"] |
-            predictions["Stage 2: MinHash-LSH"] |
-            predictions["Stage 3: Dense Embeddings"] |
-            predictions["Stage 4: Behavioral Probing"]
-        ),
-    }
-    for name, predicted in data_predictions.items():
-        fp = int(((predicted == 1) & (y_test == 0)).sum())
-        clean_count = int((y_test == 0).sum())
-        base = {
-            "Precision": float(precision_score(y_test, predicted, zero_division=0)),
-            "Recall": float(recall_score(y_test, predicted, zero_division=0)),
-            "F1": float(f1_score(y_test, predicted, zero_division=0)),
-            "FPR": fp/clean_count if clean_count else 0.0,
+        metrics[stage_name] = {
+            "metrics": base,
+            "leak_type_recall": _leak_recall_breakdown(test, predicted),
         }
-        matrix = {}
-        for leak_type in ["exact", "buried", "noisy", "paraphrased"]:
-            mask = test["leak_type"].to_numpy() == leak_type
-            matrix[leak_type] = float(predicted[mask].mean()) if mask.any() else 0.0
-        clean_mask = test["leak_type"].to_numpy() == "clean"
-        matrix["clean"] = float(predicted[clean_mask].mean()) if clean_mask.any() else 0.0
-        metrics[name] = {"metrics": base, "leak_type_recall": matrix}
+
+    # Continuous threshold-normalized score for lexical Data Funnel (Stage 1 + Stage 2)
+    funnel_scores = np.maximum(
+        norm_scores["Stage 1: Exact N-gram"],
+        norm_scores["Stage 2: MinHash-LSH"],
+    )
+    funnel_pred = (
+        predictions["Stage 1: Exact N-gram"] | predictions["Stage 2: MinHash-LSH"]
+    )
+    funnel_base = threshold_metrics(y_test, funnel_scores, 1.0)
+    funnel_roc, funnel_pr = auc_scores(y_test, funnel_scores)
+    funnel_base["ROC-AUC"] = funnel_roc
+    funnel_base["PR-AUC"] = funnel_pr
+    metrics["Data Funnel (Stage 1 + Stage 2)"] = {
+        "metrics": funnel_base,
+        "leak_type_recall": _leak_recall_breakdown(test, funnel_pred),
+    }
+
+    # Validation-calibrated Logistic Regression Meta-Classifier (Stages 1–4)
+    _, meta_t, all_meta_probs = fit_meta_classifier(
+        truth, stage_scores, thresholds, max_fpr=max_fpr
+    )
+    thresholds["Calibrated Meta-Classifier (Stages 1–4)"] = float(meta_t)
+    test_meta_probs = all_meta_probs[test.index]
+    meta_pred = (test_meta_probs >= meta_t).astype(int)
+    meta_base = threshold_metrics(y_test, test_meta_probs, meta_t)
+    meta_roc, meta_pr = auc_scores(y_test, test_meta_probs)
+    meta_base["ROC-AUC"] = meta_roc
+    meta_base["PR-AUC"] = meta_pr
+    metrics["Calibrated Meta-Classifier (Stages 1–4)"] = {
+        "metrics": meta_base,
+        "leak_type_recall": _leak_recall_breakdown(test, meta_pred),
+    }
+
+    test["meta_probability"] = test_meta_probs
+    test["meta_pred"] = meta_pred
     return metrics, test
 
 

@@ -126,6 +126,29 @@ class ModelBehavioralProber:
         self.contaminated_model = model
         return model
 
+    def min_k_prob_score(self, text: str, choices=None, answer_idx=None,
+                         k_ratio: float = 0.2, use_adapter: bool = True) -> float:
+        """Min-K% Prob memorization score: geometric mean probability of lowest-k% tokens."""
+        active_model = self.contaminated_model or self.model
+        if choices is not None and answer_idx is not None:
+            letter = LETTERS[int(answer_idx)]
+            opts = "".join(f"{LETTERS[i]}: {choices[i]}\n" for i in range(4))
+            full_text = f"Question: {text}\nOptions:\n{opts}Answer: {letter}. {choices[int(answer_idx)]}"
+        else:
+            full_text = str(text)
+        inputs = self.tokenizer(full_text, return_tensors="pt", truncation=True, max_length=384).to(self.device)
+        input_ids = inputs["input_ids"]
+        if input_ids.shape[1] < 4:
+            return 0.0
+        with self._adapter_ctx(use_adapter):
+            with torch.no_grad():
+                logits = active_model(**inputs).logits[0, :-1].float()
+        target_ids = input_ids[0, 1:]
+        log_probs = torch.log_softmax(logits, dim=-1).gather(1, target_ids.unsqueeze(1)).squeeze(1).cpu().numpy()
+        k = max(1, int(len(log_probs) * k_ratio))
+        min_k_logprob = float(np.mean(np.sort(log_probs)[:k]))
+        return float(np.clip(np.exp(min_k_logprob), 0.0, 1.0))
+
     def option_sensitivity_score(self, text: str, choices, answer_idx: int,
                                  model=None, use_adapter: bool = True) -> tuple[float, float, float]:
         active_model = model or self.contaminated_model or self.model
@@ -179,12 +202,12 @@ class ModelBehavioralProber:
         scores = []
         accuracies = []
         for row in rows:
-            completion = self.completion_score(row["formatted_text"], use_adapter=use_adapter)
-            accuracy, sensitivity, _ = self.option_sensitivity_score(
+            min_k = self.min_k_prob_score(
                 row["formatted_text"], row["choices"], int(row["answer_idx"]), use_adapter=use_adapter
             )
-            scores.append((completion + sensitivity) / 2)
-            accuracies.append(accuracy)
+            completion = self.completion_score(row["formatted_text"], use_adapter=use_adapter)
+            scores.append(0.75 * min_k + 0.25 * completion)
+            accuracies.append(0.0)
         return np.asarray(scores, dtype=np.float64), np.asarray(accuracies, dtype=np.float64)
 
     def evaluate_mmlu_accuracy(self, rows, model=None, use_adapter: bool = True):
