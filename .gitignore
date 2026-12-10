@@ -5,3 +5,6 @@
 .venv/
 venv/
 .DS_Store
+
+/github
+/github.pub
