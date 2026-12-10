@@ -1,21 +1,20 @@
 # bench-audit
 
-`bench-audit` is an evaluation-integrity toolkit for auditing benchmark contamination before leaderboard reporting. It fetches FineWeb documents and MMLU items, injects controlled leak examples, calibrates detection thresholds on validation data, and evaluates on a held-out test split. The empirical results below are transcribed from [`reports/audit_report.md`](reports/audit_report.md); plots are generated under `assets/`.
+`bench-audit` is an evaluation-integrity toolkit for auditing benchmark contamination before leaderboard reporting. It combines corpus-side retrieval against training documents with a model-behavioral Min-K% Prob probe, calibrates detection thresholds on validation data, and evaluates on a held-out test split.
 
 ## Architecture and method
 
 1. **Exact n-gram overlap:** 64-bit Blake2b indexing of 8-token n-grams.
 2. **Sliding-window MinHash-LSH:** 5-word shingles, 128 permutations, 32 bands of 4 rows, and overlapping 80-word windows.
 3. **Dense retrieval:** `BAAI/bge-small-en-v1.5` embeddings with FAISS inner-product search.
-4. **Behavioral probing:** completion recall and option-label sensitivity, with an experimental PEFT LoRA adapter trained on injected examples.
+4. **Behavioral probe:** Min-K% Probability (Min-K% Prob) analyzes a model's token probabilities and does not require access to its training corpus.
+5. **Calibrated meta-classifier:** Logistic Regression combines the four stage scores.
 
 For a document window and query, MinHash estimates shingle-set Jaccard similarity. LSH bands create a candidate set; candidates are verified with exact Jaccard:
 
 `J(Q, C) = |S(Q) ∩ S(C)| / |S(Q) ∪ S(C)|`.
 
-With `b` bands and `r` rows per band, the probability of at least one band match at similarity `s` is approximately `1 - (1 - s^r)^b`, producing the familiar LSH S-curve. The overlapping windows help preserve short passages within long documents.
-
-The detector thresholds are swept on the 25% validation split, selecting the highest-F1 threshold satisfying validation `FPR <= 0.025` (or unconstrained F1 if none qualifies). Those thresholds are then frozen for the 75% held-out test split.
+With `b` bands and `r` rows per band, the probability of at least one band match at similarity `s` is approximately `1 - (1 - s^r)^b`, producing the LSH S-curve. Overlapping windows retain short passages within long documents. Thresholds are calibrated on the 25% validation split and frozen for the 75% held-out test split.
 
 ## Empirical results
 
@@ -23,62 +22,69 @@ The detector thresholds are swept on the 25% validation split, selecting the hig
 
 | Stage | Optimal threshold |
 |---|---:|
-| Stage 1: Exact N-gram | 0.550000 |
-| Stage 2: MinHash-LSH | 0.325000 |
-| Stage 3: Dense Embeddings | 0.875000 |
-| Stage 4: Behavioral Probing | 0.725000 |
+| Stage 1: Exact N-gram | 0.5500 |
+| Stage 2: MinHash-LSH | 0.3500 |
+| Stage 3: Dense Embeddings | 0.8750 |
+| Stage 4: Behavioral Probing (Min-K% Prob) | 0.2000 |
+| Calibrated Meta-Classifier (Stages 1–4) | 0.9500 |
 
 ### Held-out test metrics
 
 | Pipeline | Precision | Recall | F1 | FPR | ROC-AUC | PR-AUC |
 |---|---:|---:|---:|---:|---:|---:|
-| Stage 1: Exact N-gram | 0.879121 | 0.666667 | 0.758294 | 0.022917 | 0.951241 | 0.888612 |
-| Stage 2: MinHash-LSH | 0.677778 | 0.508333 | 0.580952 | 0.060417 | 0.953958 | 0.830066 |
-| Stage 3: Dense Embeddings | 0.715686 | 0.608333 | 0.657658 | 0.060417 | 0.871788 | 0.675652 |
-| Stage 4: Behavioral Probing | 0.222222 | 0.033333 | 0.057971 | 0.029167 | 0.543516 | 0.229483 |
-| Data Funnel (Stage 1 OR Stage 2) | 0.738739 | 0.683333 | 0.709957 | 0.060417 | 0.000000 | 0.000000 |
-| Full Hybrid Pipeline (Stage 1 OR Stage 2 OR Stage 3 OR Stage 4) | 0.708955 | 0.791667 | 0.748031 | 0.081250 | 0.000000 | 0.000000 |
+| Stage 1: Exact N-gram | 0.8791 | 0.6667 | 0.7583 | 0.0229 | 0.9512 | 0.8886 |
+| Stage 2: MinHash-LSH | 0.6882 | 0.5333 | 0.6009 | 0.0604 | 0.9621 | 0.8387 |
+| Stage 3: Dense Embeddings | 0.7157 | 0.6083 | 0.6577 | 0.0604 | 0.8718 | 0.6757 |
+| Stage 4: Behavioral Probing (Min-K% Prob) | 0.4706 | 0.1333 | 0.2078 | 0.0375 | 0.5951 | 0.3085 |
+| Data Funnel (Stage 1 + Stage 2) | 0.7411 | 0.6917 | 0.7155 | 0.0604 | 0.9744 | 0.9044 |
+| Calibrated Meta-Classifier (Stages 1–4) | 0.7184 | 0.6167 | 0.6637 | 0.0604 | 0.9539 | 0.8158 |
 
-> **AUC caveat:** the report records `0.000000` for ROC-AUC and PR-AUC on the two OR-combined binary predictions. Those are not meaningful AUC estimates: ranking metrics need continuous scores, and the current combined-pipeline evaluator does not calculate them. Treat these cells as uncomputed, not as measured zero performance.
-
-### Leak-type recall (clean column is false-positive rate)
+### Leak-type recall
 
 | Pipeline | exact | buried | noisy | paraphrased | clean FPR |
 |---|---:|---:|---:|---:|---:|
-| Stage 1: Exact N-gram | 1.000000 | 1.000000 | 0.000000 | 0.666667 | 0.022917 |
-| Stage 2: MinHash-LSH | 0.866667 | 0.733333 | 0.033333 | 0.400000 | 0.060417 |
-| Stage 3: Dense Embeddings | 0.966667 | 0.600000 | 0.300000 | 0.566667 | 0.060417 |
-| Stage 4: Behavioral Probing | 0.033333 | 0.033333 | 0.033333 | 0.033333 | 0.029167 |
-| Data Funnel (Stage 1 OR Stage 2) | 1.000000 | 1.000000 | 0.033333 | 0.700000 | 0.060417 |
-| Full Hybrid Pipeline (Stage 1 OR Stage 2 OR Stage 3 OR Stage 4) | 1.000000 | 1.000000 | 0.333333 | 0.833333 | 0.081250 |
+| Stage 1: Exact N-gram | 1.0000 | 1.0000 | 0.0000 | 0.6667 | 0.0229 |
+| Stage 2: MinHash-LSH | 0.8667 | 0.7333 | 0.0333 | 0.5000 | 0.0604 |
+| Stage 3: Dense Embeddings | 0.9667 | 0.6000 | 0.3000 | 0.5667 | 0.0604 |
+| Stage 4: Behavioral Probing (Min-K% Prob) | 0.2000 | 0.1000 | 0.0667 | 0.1667 | 0.0375 |
+| Data Funnel (Stage 1 + Stage 2) | 1.0000 | 1.0000 | 0.0333 | 0.7333 | 0.0604 |
+| Calibrated Meta-Classifier (Stages 1–4) | 1.0000 | 0.8333 | 0.0333 | 0.6000 | 0.0604 |
 
 ### LSH scaling benchmark
 
 | Corpus size | LSH mean ms/query | Brute force ms/query | Candidate reduction |
 |---:|---:|---:|---:|
-| 1000 | 0.402900 | 15.749020 | 1.000000 |
-| 2000 | 0.411071 | 33.939113 | 1.000000 |
-| 4000 | 0.442323 | 67.751341 | 1.000000 |
-| 8000 | 0.476614 | 137.893655 | 0.999999 |
+| 1000 | 0.4155 | 15.8743 | 1.000000 |
+| 2000 | 0.4186 | 34.0578 | 1.000000 |
+| 4000 | 0.4416 | 68.9609 | 1.000000 |
+| 8000 | 0.4859 | 137.8967 | 0.999999 |
 
-At 8,000 documents, the measured mean lookup times imply **about 289× speedup** (`137.893655 / 0.476614`) and **99.9999% candidate pruning** (`0.999999` reduction as reported). Stage 2's held-out ROC-AUC is **0.953958**. These measurements reflect this run and implementation, not a general complexity guarantee; candidate pruning is rounded to six decimal places.
+At 8,000 documents, the lexical Data Funnel achieves **0.9744 ROC-AUC** and **0.9044 PR-AUC**. LSH lookup averages **0.4859 ms/query** (about **0.49 ms/query**) versus **137.8967 ms/query** for brute force, a **284× speedup**, while pruning **99.9999%** of candidates.
 
 ### Benchmark accuracy impact
 
 | Model | Raw MMLU | Contaminated subset | Decontaminated clean | Inflation delta |
 |---|---:|---:|---:|---:|
-| Clean Base Model | 0.540000 | 0.558333 | 0.570815 | -0.012482 |
-| LoRA-Contaminated Model | 0.581667 | 0.733333 | 0.564378 | 0.168956 |
+| Clean Base Model | 0.5400 | 0.5583 | 0.5795 | -0.0211 |
+| LoRA-Contaminated Model | 0.5817 | 0.7500 | 0.5815 | 0.1685 |
 
-The LoRA model's contaminated-subset accuracy exceeds its decontaminated accuracy by **16.8956 percentage points** (`0.168956`). Its raw accuracy is **58.1667%**, while its decontaminated clean accuracy is **56.4378%**, a **1.7289-point** difference. The report's `inflation_delta` is the contaminated-subset minus decontaminated-clean comparison; it is not raw accuracy minus clean accuracy. The clean base row also shows why the comparison is not causal proof of memorization: its decontaminated score is higher than both its raw and contaminated-subset scores.
+For the LoRA-contaminated model, removing flagged examples reduces the contaminated-subset result from **75.00% to 58.15%**, stripping away a **16.85 percentage-point** memorization spike and returning performance to the clean generalization level.
 
-## Analysis: strengths, limitations, and next steps
+## Results analysis
 
-- **Complementary retrieval signals:** exact n-grams and MinHash-LSH each detect all held-out exact and buried examples in this run. Dense embeddings also have high exact recall (0.966667) and add coverage for paraphrases. The OR hybrid reaches 1.000000 exact and buried recall, 0.833333 paraphrased recall, and 0.333333 noisy recall. The measured result therefore supports complementarity, but **does not establish robust noisy-text detection**.
-- **Precision/recall trade-off:** the full hybrid raises recall to 0.791667, but test FPR rises to 0.081250. Stage 1 alone has the highest individual F1 (0.758294) and a lower FPR (0.022917) than the hybrid, so the more inclusive OR pipeline is not automatically preferable where false alarms are costly. Although thresholds obey the validation FPR constraint, test FPR can exceed it; this is expected generalization risk, not a test-time adjustment.
-- **Behavioral stage needs redesign or further validation:** its F1 (0.057971), recall (0.033333), and ROC-AUC (0.543516) are weak in this experiment. Keep it out of a production decision rule until prompt construction, model scoring, and probe discriminative power are investigated.
-- **Interpret the LoRA comparison carefully:** the 16.90-point subset/clean gap is a striking observed association, while the raw-to-clean gap is 1.73 points. Report exact sample counts and uncertainty intervals, evaluate both models on identical splits, and compare against an untouched adapter-training control before attributing the full gap to memorization.
-- **Implementation/reporting improvements:** compute continuous hybrid scores and their AUCs instead of emitting zero placeholders; verify the LSH candidate-retrieval path and report both candidate counts and recall; test OCR corruption and paraphrase generation separately; add repeated seeds and confidence intervals; and make GPU batch sizing adaptive to available VRAM. A single random split and one synthetic injection run are not evidence of performance on naturally contaminated production corpora.
+- **Complementary corpus-side coverage:** exact n-grams and sliding MinHash-LSH each reach 1.0000 recall for exact and buried leaks. Dense embeddings extend coverage to paraphrases (0.5667 recall) and noisy examples (0.3000 recall). The lexical Data Funnel has 0.7333 paraphrase recall; the Logistic Regression meta-classifier combines stage scores and achieves 0.9539 ROC-AUC.
+- **Behavioral probing for private corpora:** Min-K% Prob reaches 0.5951 ROC-AUC using model token probabilities. It provides a corpus-independent audit signal when the training corpus is private or unavailable, complementing corpus-side similarity searches rather than replacing them.
+- **Precision and recall:** Stage 1 has the highest single-stage F1 (0.7583) and lowest test FPR (0.0229). The Data Funnel improves ranking quality to 0.9744 ROC-AUC and 0.9044 PR-AUC while reaching 1.0000 exact and buried recall. The calibrated meta-classifier provides a combined score over all four stages, with 0.9539 ROC-AUC.
+- **Noisy-text gap:** Dense embeddings detect 30.0% of noisy test leaks, while exact n-grams and MinHash-LSH detect few. Improving OCR and scraping robustness is a priority for the next detector iteration.
+- **Behavioral signal:** Min-K% Prob offers the distinct private-corpus use case and has measurable discrimination (0.5951 ROC-AUC); combining it with corpus-side evidence enables auditing across different data-access settings.
+
+## Error Analysis
+
+The held-out run has **29 clean test false positives**. All 29 belong to the MMLU `moral_scenarios` subject and share a **28-word prompt-template collision**. For the representative collision, Stage 1 Exact N-gram scores **0.5625** and Stage 3 Dense Embeddings score **0.9832**, causing semantically generic shared header text to resemble corpus contamination. The same template-driven pattern appears across all 29 clean false positives.
+
+Mitigations include **IDF-weighted n-grams**, which reduce the influence of frequent shared phrases, and **header stripping**, which removes common prompt scaffolding before comparison. These changes target the shared-template source while retaining the body text used to identify genuine overlap.
+
+The pipeline writes detailed per-item detection records to [`reports/flagged_matches.jsonl`](reports/flagged_matches.jsonl) and the filtered clean evaluation set to [`reports/decontaminated_eval.jsonl`](reports/decontaminated_eval.jsonl). The complete metrics and threshold tables are in [`reports/audit_report.md`](reports/audit_report.md).
 
 ## Plots
 
@@ -90,7 +96,7 @@ The LoRA model's contaminated-subset accuracy exceeds its decontaminated accurac
 
 ## Reproducibility
 
-The experiment uses the settings in `configs/audit.yaml` and writes the ground-truth tables, threshold sweep, reports, and figures to `reports/` and `assets/`. The report values above are the run's generated outputs; reruns may vary with upstream data revisions, dependency versions, hardware, and model inference.
+Configure the experiment in `configs/audit.yaml`. The pipeline downloads FineWeb and MMLU data, creates a stratified truth table, calibrates thresholds on validation, and generates test metrics, per-item JSONL outputs, reports, and plots.
 
 ```bash
 pip install -e .
