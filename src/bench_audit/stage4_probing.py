@@ -6,11 +6,12 @@ from rouge_score import rouge_scorer
 
 try:
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    from peft import LoraConfig, get_peft_model
+    from peft import LoraConfig, PeftModel, get_peft_model
 except Exception:
     AutoModelForCausalLM = None
     AutoTokenizer = None
     LoraConfig = None
+    PeftModel = None
     get_peft_model = None
 
 
@@ -74,10 +75,18 @@ class ModelBehavioralProber:
         self.model.eval()
         return self
 
-    def fine_tune_lora(self, contaminated_rows):
+    def fine_tune_lora(self, contaminated_rows, adapter_path=None):
         if not self.simulate_contamination or LoraConfig is None:
             self.contaminated_model = self.model
             return self.contaminated_model
+        if adapter_path is not None:
+            adapter_config = adapter_path / "adapter_config.json"
+            if adapter_config.is_file():
+                self.contaminated_model = PeftModel.from_pretrained(
+                    self.model, str(adapter_path), is_trainable=False
+                )
+                self.contaminated_model.eval()
+                return self.contaminated_model
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
@@ -121,6 +130,9 @@ class ModelBehavioralProber:
             model.gradient_checkpointing_disable()
         model.config.use_cache = True
         model.eval()
+        if adapter_path is not None:
+            adapter_path.mkdir(parents=True, exist_ok=True)
+            model.save_pretrained(adapter_path)
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
         self.contaminated_model = model
@@ -211,6 +223,11 @@ class ModelBehavioralProber:
         return np.asarray(scores, dtype=np.float64), np.asarray(accuracies, dtype=np.float64)
 
     def evaluate_mmlu_accuracy(self, rows, model=None, use_adapter: bool = True):
+        return float(np.mean(self.predict_mmlu_correct(
+            rows, model=model, use_adapter=use_adapter
+        ))) if rows else 0.0
+
+    def predict_mmlu_correct(self, rows, model=None, use_adapter: bool = True):
         active_model = model or self.contaminated_model or self.model
         letter_ids = [
             self.tokenizer.encode(letter, add_special_tokens=False)[-1]
@@ -221,7 +238,7 @@ class ModelBehavioralProber:
             with torch.no_grad():
                 empty_logits = active_model(**empty).logits[0, -1].float()
             prior = torch.log_softmax(empty_logits[letter_ids], dim=-1)
-            correct = 0
+            predictions = []
             for row in rows:
                 choices = row["choices"]
                 answer_idx = int(row["answer_idx"])
@@ -232,6 +249,5 @@ class ModelBehavioralProber:
                 with torch.no_grad():
                     logits = active_model(**inputs).logits[0, -1].float()
                 probs = (torch.log_softmax(logits[letter_ids], dim=-1) - prior).cpu().numpy()
-                if int(np.argmax(probs)) == answer_idx:
-                    correct += 1
-        return correct / max(1, len(rows))
+                predictions.append(int(np.argmax(probs)) == answer_idx)
+        return np.asarray(predictions, dtype=np.uint8)

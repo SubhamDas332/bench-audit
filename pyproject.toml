@@ -10,7 +10,7 @@ requires-python = ">=3.10"
 dependencies = [
   "numpy", "scipy", "pandas", "scikit-learn", "datasets", "transformers",
   "sentence-transformers", "faiss-cpu", "peft", "accelerate", "torch",
-  "rouge-score", "pyyaml", "matplotlib", "tqdm", "pytest"
+  "rouge-score", "pyyaml", "matplotlib", "tqdm", "pytest", "psutil>=5.9"
 ]
 
 [project.scripts]

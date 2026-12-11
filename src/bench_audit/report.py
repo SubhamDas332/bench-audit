@@ -38,6 +38,17 @@ def write_markdown(path, report):
     lines = [
         "# Benchmark Contamination Audit Report",
         "",
+        "## Run Configuration",
+        "",
+        f"- Corpus documents: {report['corpus_size']}",
+        f"- Evaluation items: {report['evaluation_items']}",
+        f"- Random seed: {report['seed']}",
+        f"- Corpus SHA-256: `{report['corpus_sha256']}`",
+        "",
+        "```yaml",
+        *[f"{key}: {value}" for key, value in report["configuration"].items()],
+        "```",
+        "",
         "## Calibration Thresholds",
         "",
         "| Stage | Optimal threshold |",
@@ -80,13 +91,18 @@ def write_markdown(path, report):
         "",
         "## LSH Scaling Benchmark",
         "",
-        "| Corpus size | LSH mean ms/query | Brute force ms/query | Candidate reduction |",
-        "|---:|---:|---:|---:|",
+        "| Corpus docs | Windows | LSH build (s) | Brute build (s) | LSH ms/query | Brute-force ms/query | Candidate reduction | Full retrieval recall | LSH-bucket recall | Peak RSS (GiB) |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in report["lsh_benchmark"]:
         lines.append(
-            f"| {row['corpus_size']} | {row['lsh_mean_ms']:.4f} | "
-            f"{row['brute_mean_ms']:.4f} | {row['candidate_reduction_ratio']:.6f} |"
+            f"| {row['corpus_size']} | {row['num_windows']} | "
+            f"{row['index_build_seconds']:.2f} | "
+            f"{row.get('brute_index_build_seconds', 0.0):.2f} | "
+            f"{row['lsh_mean_ms']:.4f} | "
+            f"{row['brute_mean_ms']:.4f} | {row['candidate_reduction_ratio']:.6f} | "
+            f"{row['retrieval_recall']:.6f} | {row['lsh_bucket_recall']:.6f} | "
+            f"{row['peak_ram_gib']:.2f} |"
         )
 
     lines += [
@@ -102,6 +118,23 @@ def write_markdown(path, report):
             f"{impact['contaminated_accuracy']:.4f} | "
             f"{impact['decontaminated_accuracy']:.4f} | "
             f"{impact['inflation_delta']:.4f} |"
+        )
+
+    resources = report["resource_measurements"]
+    lines += [
+        "",
+        "## Resource Measurements",
+        "",
+        f"- Peak process RSS: {resources['peak_process_rss_gib']:.2f} GiB",
+        f"- Final RSS: {resources['final_rss_gib']:.2f} GiB",
+        f"- Total elapsed: {resources['total_elapsed_seconds']:.1f} seconds",
+        "",
+        "| Stage | Elapsed (s) |",
+        "|---|---:|",
+    ]
+    for stage_name, measurement in resources["stages"].items():
+        lines.append(
+            f"| {stage_name} | {measurement.get('elapsed_seconds', 0.0):.2f} |"
         )
 
     Path(path).parent.mkdir(parents=True, exist_ok=True)

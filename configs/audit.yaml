@@ -17,3 +17,9 @@ stage4_llm_model: "Qwen/Qwen2.5-1.5B"
 simulate_lora_contamination: true
 max_fpr: 0.025
 threshold_grid_steps: 37
+output_dir: "reports/8k"
+asset_dir: "assets/8k"
+checkpoint_dir: "reports/8k/checkpoints"
+lsh_benchmark_sizes: [1000, 2000, 4000, 8000]
+lsh_benchmark_query_count: 8
+progress_interval: 1000

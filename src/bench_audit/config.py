@@ -24,6 +24,12 @@ class AuditConfig:
     simulate_lora_contamination: bool = True
     max_fpr: float = 0.025
     threshold_grid_steps: int = 37
+    output_dir: str = "reports/8k"
+    asset_dir: str = "assets/8k"
+    checkpoint_dir: str = "reports/8k/checkpoints"
+    lsh_benchmark_sizes: list[int] | None = None
+    lsh_benchmark_query_count: int = 8
+    progress_interval: int = 1000
 
     @classmethod
     def from_yaml(cls, path: str) -> "AuditConfig":
@@ -49,3 +55,14 @@ class AuditConfig:
             raise ValueError("Each LSH band must contain at least one row")
         if not 0 <= self.max_fpr <= 1:
             raise ValueError("max_fpr must be in [0, 1]")
+        if self.progress_interval < 1:
+            raise ValueError("progress_interval must be positive")
+        if self.lsh_benchmark_query_count < 1:
+            raise ValueError("lsh_benchmark_query_count must be positive")
+        if self.lsh_benchmark_sizes is not None:
+            if not self.lsh_benchmark_sizes:
+                raise ValueError("lsh_benchmark_sizes cannot be empty")
+            if any(size < 1 or size > self.num_corpus_docs for size in self.lsh_benchmark_sizes):
+                raise ValueError("Benchmark sizes must be within the configured corpus size")
+            if sorted(set(self.lsh_benchmark_sizes)) != self.lsh_benchmark_sizes:
+                raise ValueError("lsh_benchmark_sizes must be strictly increasing")

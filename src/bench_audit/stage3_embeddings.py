@@ -1,4 +1,13 @@
+import gc
+import logging
+import time
+
 import numpy as np
+
+from .resources import current_rss_gib
+from .stage2_minhash_lsh import iter_sliding_windows
+
+LOGGER = logging.getLogger(__name__)
 
 try:
     import faiss
@@ -30,23 +39,53 @@ class DenseEmbeddingDetector:
         if SentenceTransformer is None or faiss is None:
             raise RuntimeError("sentence-transformers and faiss-cpu are required")
         self.model = SentenceTransformer(self.model_name, device=self.device)
-        chunks = []
-        for doc in corpus:
-            words = doc.split()
-            if len(words) <= self.window_words:
-                chunks.append(doc)
-            else:
-                chunks.extend(" ".join(words[i:i+self.window_words])
-                              for i in range(0, len(words)-self.window_words+1, self.window_stride))
-        if not chunks:
+        self.index = None
+        pending = []
+        indexed_windows = 0
+        started = time.perf_counter()
+
+        def encode_pending():
+            nonlocal indexed_windows
+            if not pending:
+                return
+            embeddings = self.model.encode(
+                pending,
+                batch_size=self.batch_size,
+                normalize_embeddings=True,
+                convert_to_numpy=True,
+                show_progress_bar=False,
+            ).astype("float32", copy=False)
+            if self.index is None:
+                self.index = faiss.IndexFlatIP(embeddings.shape[1])
+            self.index.add(embeddings)
+            indexed_windows += len(pending)
+            pending.clear()
+            del embeddings
+
+        for doc_index, doc in enumerate(corpus, start=1):
+            pending.extend(
+                " ".join(window)
+                for window in iter_sliding_windows(
+                    doc, self.window_words, self.window_stride
+                )
+            )
+            if len(pending) >= self.batch_size:
+                encode_pending()
+            if doc_index % 1000 == 0:
+                LOGGER.info(
+                    "Stage 3 embedded %d docs: elapsed=%.1fs indexed_windows=%d RSS=%.2f GiB",
+                    doc_index,
+                    time.perf_counter() - started,
+                    indexed_windows,
+                    current_rss_gib(),
+                )
+        encode_pending()
+        if self.index is None:
             raise RuntimeError("Embedding corpus produced no chunks")
-        embeddings = self.model.encode(
-            chunks, batch_size=self.batch_size, normalize_embeddings=True,
-            convert_to_numpy=True, show_progress_bar=True
-        ).astype("float32")
-        self.index = faiss.IndexFlatIP(embeddings.shape[1])
-        self.index.add(embeddings)
-        self.chunks = chunks
+        LOGGER.info(
+            "Stage 3 index ready: docs=%d windows=%d elapsed=%.1fs RSS=%.2f GiB",
+            len(corpus), indexed_windows, time.perf_counter()-started, current_rss_gib(),
+        )
         return self
 
     def score(self, query_text: str) -> float:
@@ -70,3 +109,8 @@ class DenseEmbeddingDetector:
         k = min(5, self.index.ntotal)
         similarities, _ = self.index.search(embeddings, k)
         return np.clip(np.max(similarities, axis=1), 0.0, 1.0)
+
+    def release(self):
+        self.index = None
+        self.model = None
+        gc.collect()

@@ -6,5 +6,8 @@
 venv/
 .DS_Store
 
+# Resumable corpus and stage checkpoints can be large.
+reports/*/checkpoints/
+
 /github
 /github.pub

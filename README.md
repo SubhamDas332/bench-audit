@@ -5,7 +5,7 @@
 ## Architecture and method
 
 1. **Exact n-gram overlap:** 64-bit Blake2b indexing of 8-token n-grams.
-2. **Sliding-window MinHash-LSH:** 5-word shingles, 128 permutations, 32 bands of 4 rows, and overlapping 80-word windows.
+2. **Sliding-window MinHash-LSH:** 3-word shingles, 128 permutations, 64 bands of 1 rows, and overlapping 80-word windows.
 3. **Dense retrieval:** `BAAI/bge-small-en-v1.5` embeddings with FAISS inner-product search.
 4. **Behavioral probe:** Min-K% Probability (Min-K% Prob) analyzes a model's token probabilities and does not require access to its training corpus.
 5. **Calibrated meta-classifier:** Logistic Regression combines the four stage scores.
@@ -96,7 +96,7 @@ The pipeline writes detailed per-item detection records to [`reports/flagged_mat
 
 ## Reproducibility
 
-Configure the experiment in `configs/audit.yaml`. The pipeline downloads FineWeb and MMLU data, creates a stratified truth table, calibrates thresholds on validation, and generates test metrics, per-item JSONL outputs, reports, and plots.
+Configure the 8k experiment in `configs/audit.yaml` or the 100k experiment in `configs/audit_100k.yaml`. The two configurations write to distinct `reports/8k` / `assets/8k` and `reports/100k` / `assets/100k` directories. Dataset and stage checkpoints live under each configured checkpoint directory; rerunning the same configuration reuses completed checkpoints.
 
 ```bash
 pip install -e .
@@ -109,3 +109,68 @@ Or use the installed CLI:
 ```bash
 bench-audit run --config configs/audit.yaml
 ```
+
+## 100k scaling and memory design
+
+The original 100k attempts and their exact environment evidence are preserved in [`experiments/100k_before_optimization/`](experiments/100k_before_optimization/): both completed Stage 1, and the second ended with signal 9 after 7:41.85 at 28,858,156 KiB maximum RSS. The original config, GPU and system-memory capture, and commit ID remain unchanged.
+
+The optimized Stage 2 index stores sorted `uint64` shingle postings, `uint32` window IDs, compact sorted band keys/postings, and per-window shingle counts. It no longer retains Python sets for every window, duplicate window text, or a Python dictionary of set-valued exact postings. MinHash modular multiplication now performs overflow-safe arithmetic modulo `2^61 - 1`. Stage 1 also uses a sorted NumPy hash array rather than Python posting lists, and the embedding stage encodes bounded batches directly into FAISS without retaining all window strings or a second corpus-sized embedding array.
+
+The scaling benchmark uses the same normalized sliding windows and shingle hashes for the indexed detector and exact brute-force reference. It reports separate build times, mean query latency, candidate pruning over the **union of LSH-bucket and exact-shingle candidates**, full retrieval recall against brute-force best windows, LSH-bucket-only recall, and peak RSS. To avoid retaining multiple large indexes at once, the benchmark builds and queries a compact brute-force window array, releases it, and then builds the LSH index. The 100k config benchmarks 1k, 5k, 10k, 25k, 50k, and 100k documents with eight deterministic MMLU queries.
+
+### Ubuntu GPU server commands
+
+Run these commands from the cloned repository after pushing the changes:
+
+```bash
+sudo apt-get update
+sudo apt-get install -y python3-venv python3-dev build-essential time
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip setuptools wheel
+python -m pip install -e .
+```
+
+Verify the environment and tests before starting the long run:
+
+```bash
+nvidia-smi
+free -h
+python --version
+python -c "import torch; print('torch', torch.__version__, 'CUDA available:', torch.cuda.is_available())"
+python -m pytest -v
+python -c "from bench_audit.config import AuditConfig; c=AuditConfig.from_yaml('configs/audit_100k.yaml'); print(c)"
+```
+
+Start the 100k experiment with a persistent timestamped log and process ID:
+
+```bash
+mkdir -p logs reports/100k assets/100k
+export HF_HOME="$PWD/.hf_cache"
+export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+RUN_TAG=$(date -u +%Y%m%dT%H%M%SZ)
+LOG="logs/100k-${RUN_TAG}.log"
+echo "$LOG" > logs/100k.latest
+nohup /usr/bin/time -v .venv/bin/python -u scripts/run_pipeline.py \
+  --config configs/audit_100k.yaml > "$LOG" 2>&1 &
+echo $! > logs/100k.pid
+echo "PID $(cat logs/100k.pid), log $LOG"
+```
+
+Monitor the run from another SSH session:
+
+```bash
+cd ~/bench-audit
+tail -f "$(cat logs/100k.latest)"
+```
+
+In another terminal, monitor process RSS, host memory, and GPU memory:
+
+```bash
+PID=$(cat logs/100k.pid)
+watch -n 10 "ps -p $PID -o pid,etime,%cpu,%mem,rss,cmd; free -h; nvidia-smi --query-gpu=utilization.gpu,memory.used,memory.total --format=csv"
+```
+
+Stage 2 emits a progress line every 1,000 documents with elapsed time, indexed windows, and RSS. After completion, inspect `reports/100k/audit_report.md` and `reports/100k/audit_report.json` for measured peak RAM, stage timings, retrieval recall, candidate reduction, and the configuration fingerprint. Resume an interrupted completed stage by rerunning the **same command and config**; dataset, stage-score, benchmark, and LoRA-adapter checkpoints are stored under `reports/100k/checkpoints/`. An incomplete Stage 2 benchmark restarts that stage while reusing the completed dataset and Stage 1 checkpoint.
+
+The 15 GiB system-RAM ceiling is a target to verify from the remote run's resource report, not a result claimed by this local change. The full 100k experiment is intentionally not run on this workstation.
