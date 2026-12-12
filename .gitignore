@@ -11,3 +11,10 @@ reports/*/checkpoints/
 
 /github
 /github.pub
+
+# Experiment artifacts
+reports/**/checkpoints/
+.hf_cache/
+.venv/
+*.pid
+*.log
