@@ -14,6 +14,7 @@ from sklearn.metrics import (
 )
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import StratifiedKFold
 
 
 STAGE_NAMES = [
@@ -71,7 +72,13 @@ def auc_scores(y_true, scores):
     )
 
 
-def fit_meta_classifier(truth, stage_scores, thresholds, max_fpr=0.025):
+def fit_meta_classifier(
+    truth,
+    stage_scores,
+    thresholds,
+    max_fpr=0.025,
+    calibration_folds=5,
+):
     X_all = np.column_stack([
         np.asarray(stage_scores[name], dtype=float) for name in STAGE_NAMES
     ])
@@ -91,8 +98,36 @@ def fit_meta_classifier(truth, stage_scores, thresholds, max_fpr=0.025):
         ("scaler", StandardScaler()),
         ("lr", LogisticRegression(C=1.0, class_weight="balanced", random_state=42)),
     ])
+    class_counts = np.bincount(y_val, minlength=2)
+    usable_folds = min(calibration_folds, int(class_counts.min()))
+    if usable_folds >= 2:
+        oof_probs = np.empty(len(y_val), dtype=float)
+        splitter = StratifiedKFold(
+            n_splits=usable_folds,
+            shuffle=True,
+            random_state=42,
+        )
+        for train_pos, cal_pos in splitter.split(X_val, y_val):
+            fold_clf = Pipeline([
+                ("scaler", StandardScaler()),
+                (
+                    "lr",
+                    LogisticRegression(
+                        C=1.0,
+                        class_weight="balanced",
+                        random_state=42,
+                        max_iter=1000,
+                    ),
+                ),
+            ])
+            fold_clf.fit(X_val[train_pos], y_val[train_pos])
+            oof_probs[cal_pos] = fold_clf.predict_proba(X_val[cal_pos])[:, 1]
+        val_probs = oof_probs
+    else:
+        clf.fit(X_val, y_val)
+        val_probs = clf.predict_proba(X_val)[:, 1]
+
     clf.fit(X_val, y_val)
-    val_probs = clf.predict_proba(X_val)[:, 1]
     all_probs = clf.predict_proba(X_all)[:, 1]
 
     candidates = []
@@ -102,6 +137,17 @@ def fit_meta_classifier(truth, stage_scores, thresholds, max_fpr=0.025):
     eligible = [(m, t) for m, t in candidates if m["FPR"] <= max_fpr]
     pool = eligible if eligible else candidates
     _, chosen_t = max(pool, key=lambda pair: (pair[0]["F1"], -pair[1]))
+    clf.calibration_summary = {
+        "calibration_examples": int(len(y_val)),
+        "calibration_folds": int(usable_folds),
+        "calibration_class_counts": {
+            "clean": int(class_counts[0]),
+            "contaminated": int(class_counts[1]),
+        },
+        "out_of_fold_threshold": float(chosen_t),
+        "out_of_fold_fpr": float(threshold_metrics(y_val, val_probs, float(chosen_t))["FPR"]),
+        "threshold_candidates": "validation FPR constrained",
+    }
     return clf, float(chosen_t), all_probs
 
 
@@ -115,7 +161,13 @@ def _leak_recall_breakdown(test_df, predicted):
     return matrix
 
 
-def evaluate_on_test(truth, stage_scores, thresholds, max_fpr=0.025):
+def evaluate_on_test(
+    truth,
+    stage_scores,
+    thresholds,
+    max_fpr=0.025,
+    calibration_folds=5,
+):
     test = truth[truth["split"] == "test"].copy()
     y_test = test["is_contaminated"].to_numpy(dtype=int)
     metrics = {}
@@ -154,8 +206,12 @@ def evaluate_on_test(truth, stage_scores, thresholds, max_fpr=0.025):
     }
 
     # Validation-calibrated Logistic Regression Meta-Classifier (Stages 1–4)
-    _, meta_t, all_meta_probs = fit_meta_classifier(
-        truth, stage_scores, thresholds, max_fpr=max_fpr
+    meta_clf, meta_t, all_meta_probs = fit_meta_classifier(
+        truth,
+        stage_scores,
+        thresholds,
+        max_fpr=max_fpr,
+        calibration_folds=calibration_folds,
     )
     thresholds["Calibrated Meta-Classifier (Stages 1–4)"] = float(meta_t)
     test_meta_probs = all_meta_probs[test.index]
@@ -171,6 +227,21 @@ def evaluate_on_test(truth, stage_scores, thresholds, max_fpr=0.025):
 
     test["meta_probability"] = test_meta_probs
     test["meta_pred"] = meta_pred
+    if meta_clf is not None:
+        lr = meta_clf.named_steps["lr"]
+        test.attrs["meta_calibration"] = {
+            **getattr(meta_clf, "calibration_summary", {}),
+            "coefficients": {
+                name: float(coefficient)
+                for name, coefficient in zip(STAGE_NAMES, lr.coef_[0])
+            },
+        }
+    else:
+        test.attrs["meta_calibration"] = {
+            "calibration_examples": int(len(truth[truth["split"] == "val"])),
+            "calibration_folds": 0,
+            "out_of_fold_threshold": float(meta_t),
+        }
     return metrics, test
 
 

@@ -29,6 +29,8 @@ class AuditConfig:
     checkpoint_dir: str = "reports/8k/checkpoints"
     lsh_benchmark_sizes: list[int] | None = None
     lsh_benchmark_query_count: int = 8
+    lsh_retrieval_mode: str = "hybrid"
+    calibration_folds: int = 5
     progress_interval: int = 1000
 
     @classmethod
@@ -59,6 +61,10 @@ class AuditConfig:
             raise ValueError("progress_interval must be positive")
         if self.lsh_benchmark_query_count < 1:
             raise ValueError("lsh_benchmark_query_count must be positive")
+        if self.lsh_retrieval_mode not in {"pure-lsh", "exact", "hybrid"}:
+            raise ValueError("lsh_retrieval_mode must be pure-lsh, exact, or hybrid")
+        if self.calibration_folds < 2:
+            raise ValueError("calibration_folds must be at least 2")
         if self.lsh_benchmark_sizes is not None:
             if not self.lsh_benchmark_sizes:
                 raise ValueError("lsh_benchmark_sizes cannot be empty")

@@ -49,6 +49,31 @@ def write_markdown(path, report):
         *[f"{key}: {value}" for key, value in report["configuration"].items()],
         "```",
         "",
+    ]
+    if "calibration" in report:
+        calibration = report["calibration"]
+        lines += [
+            "## Calibration and Split Isolation",
+            "",
+            f"- Split counts: {calibration.get('split_counts', {})}",
+            f"- Calibration examples: {calibration.get('calibration_examples', 'N/A')}",
+            f"- Calibration folds: {calibration.get('calibration_folds', 'N/A')}",
+            f"- Validation FPR constraint: {calibration.get('test_fpr_constraint', 0.025):.4f}",
+            f"- Out-of-fold threshold: {calibration.get('out_of_fold_threshold', 'N/A')}",
+            f"- Out-of-fold FPR: {calibration.get('out_of_fold_fpr', 'N/A')}",
+            f"- Method: {calibration.get('calibration_method', '')}",
+            "",
+        ]
+        coefficients = calibration.get("coefficients")
+        if coefficients:
+            lines += [
+                "| Meta-classifier feature | Logistic coefficient |",
+                "|---|---:|",
+            ]
+            for name, coefficient in coefficients.items():
+                lines.append(f"| {name} | {coefficient:.6f} |")
+            lines.append("")
+    lines += [
         "## Calibration Thresholds",
         "",
         "| Stage | Optimal threshold |",
@@ -87,20 +112,49 @@ def write_markdown(path, report):
             f"{matrix['clean']:.4f} |"
         )
 
+    if "error_analysis" in report:
+        error = report["error_analysis"]
+        lines += [
+            "",
+            "## Error Analysis",
+            "",
+            f"- False positives: {error.get('false_positives', 0)}",
+            f"- False negatives: {error.get('false_negatives', 0)}",
+            "",
+            "### False Positives by Subject",
+            "",
+            "| Subject | Count |",
+            "|---|---:|",
+        ]
+        for subject, count in error.get("false_positives_by_subject", {}).items():
+            lines.append(f"| {subject} | {count} |")
+        lines += [
+            "",
+            "### False Negatives by Subject",
+            "",
+            "| Subject | Count |",
+            "|---|---:|",
+        ]
+        for subject, count in error.get("false_negatives_by_subject", {}).items():
+            lines.append(f"| {subject} | {count} |")
+
     lines += [
         "",
         "## LSH Scaling Benchmark",
         "",
-        "| Corpus docs | Windows | LSH build (s) | Brute build (s) | LSH ms/query | Brute-force ms/query | Candidate reduction | Full retrieval recall | LSH-bucket recall | Peak RSS (GiB) |",
-        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Corpus docs | Windows | LSH build (s) | Brute build (s) | LSH mean/median/p95 ms | Brute mean/median/p95 ms | LSH QPS | Candidate reduction | Mean unique candidates | Empty candidate rate | Full retrieval recall | LSH-bucket recall | Peak RSS (GiB) |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for row in report["lsh_benchmark"]:
         lines.append(
             f"| {row['corpus_size']} | {row['num_windows']} | "
             f"{row['index_build_seconds']:.2f} | "
             f"{row.get('brute_index_build_seconds', 0.0):.2f} | "
-            f"{row['lsh_mean_ms']:.4f} | "
-            f"{row['brute_mean_ms']:.4f} | {row['candidate_reduction_ratio']:.6f} | "
+            f"{row['lsh_mean_ms']:.4f}/{row.get('lsh_median_ms', 0.0):.4f}/{row.get('lsh_p95_ms', 0.0):.4f} | "
+            f"{row['brute_mean_ms']:.4f}/{row.get('brute_median_ms', 0.0):.4f}/{row.get('brute_p95_ms', 0.0):.4f} | "
+            f"{row.get('lsh_qps', 0.0):.2f} | {row['candidate_reduction_ratio']:.6f} | "
+            f"{row.get('unique_candidates_mean', 0.0):.1f} | "
+            f"{row.get('empty_candidate_rate', 0.0):.6f} | "
             f"{row['retrieval_recall']:.6f} | {row['lsh_bucket_recall']:.6f} | "
             f"{row['peak_ram_gib']:.2f} |"
         )

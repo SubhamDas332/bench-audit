@@ -113,6 +113,7 @@ class SlidingMinHashLSH:
         window_stride=40,
         seed=42,
         progress_interval=1000,
+        retrieval_mode="hybrid",
     ):
         if shingle_n < 1:
             raise ValueError("shingle_n must be positive")
@@ -124,6 +125,10 @@ class SlidingMinHashLSH:
             raise ValueError("window_words and window_stride must be positive")
         if progress_interval < 1:
             raise ValueError("progress_interval must be positive")
+        if retrieval_mode not in {"brute-force", "pure-lsh", "exact", "hybrid"}:
+            raise ValueError(
+                "retrieval_mode must be one of: brute-force, pure-lsh, exact, hybrid"
+            )
         self.shingle_n = shingle_n
         self.num_perm = num_perm
         self.bands = bands
@@ -137,6 +142,8 @@ class SlidingMinHashLSH:
         self.b = rng.integers(0, _PRIME, size=num_perm, dtype=np.uint64)
         self.posting_shingles = np.empty(0, dtype=np.uint64)
         self.posting_windows = np.empty(0, dtype=np.uint32)
+        self.posting_offsets = np.empty(1, dtype=np.uint64)
+        self.posting_unique_shingles = np.empty(0, dtype=np.uint64)
         self.short_posting_shingles = np.empty(0, dtype=np.uint64)
         self.short_posting_windows = np.empty(0, dtype=np.uint32)
         self.bucket_keys = []
@@ -146,6 +153,7 @@ class SlidingMinHashLSH:
         self._source_corpus = None
         self.index_build_seconds = 0.0
         self.peak_rss_gib = current_rss_gib()
+        self.retrieval_mode = retrieval_mode
 
     def compute_signature(self, shingles: Iterable[int]) -> np.ndarray:
         values = np.fromiter(shingles, dtype=np.uint64)
@@ -277,8 +285,18 @@ class SlidingMinHashLSH:
         posting_keys = np.concatenate(posting_key_batches)
         posting_windows = np.concatenate(posting_window_batches)
         order = np.argsort(posting_keys, kind="quicksort")
-        self.posting_shingles = posting_keys[order]
+        sorted_posting_keys = posting_keys[order]
         self.posting_windows = posting_windows[order]
+        self.posting_unique_shingles, _, counts = np.unique(
+            sorted_posting_keys, return_index=True, return_counts=True
+        )
+        self.posting_offsets = np.empty(
+            len(self.posting_unique_shingles) + 1, dtype=np.uint64
+        )
+        self.posting_offsets[0] = 0
+        np.cumsum(counts, dtype=np.uint64, out=self.posting_offsets[1:])
+        del counts
+        self.posting_shingles = sorted_posting_keys
         del posting_keys, posting_windows, order
         posting_key_batches.clear()
         posting_window_batches.clear()
@@ -331,6 +349,64 @@ class SlidingMinHashLSH:
         left = int(np.searchsorted(sorted_keys, query_key, side="left"))
         right = int(np.searchsorted(sorted_keys, query_key, side="right"))
         return left, right
+
+    def _exact_candidate_ids(self, query_shingles: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Return unique exact candidates and their per-shingle intersection counts."""
+        parts = []
+        for shingle in query_shingles:
+            pos = int(np.searchsorted(
+                self.posting_unique_shingles, int(shingle), side="left"
+            ))
+            if (
+                pos < len(self.posting_unique_shingles)
+                and int(self.posting_unique_shingles[pos]) == int(shingle)
+            ):
+                left = int(self.posting_offsets[pos])
+                right = int(self.posting_offsets[pos + 1])
+                if right > left:
+                    parts.append(self.posting_windows[left:right])
+        if not parts:
+            empty = np.empty(0, dtype=np.uint32)
+            return empty, np.empty(0, dtype=np.uint32)
+        candidate_ids, intersections = np.unique(
+            np.concatenate(parts), return_counts=True
+        )
+        del parts
+        return candidate_ids, intersections
+
+    def _verify_candidates(
+        self,
+        candidate_ids: np.ndarray,
+        query_shingles: np.ndarray,
+        intersections: np.ndarray | None = None,
+    ) -> tuple[float, np.ndarray]:
+        if not candidate_ids.size:
+            return 0.0, np.empty(0, dtype=np.uint32)
+        if intersections is None:
+            exact_ids, exact_intersections = self._exact_candidate_ids(query_shingles)
+            left = np.searchsorted(exact_ids, candidate_ids)
+            intersections = np.zeros(candidate_ids.size, dtype=np.uint32)
+            valid = left < len(exact_ids)
+            candidate_positions = np.flatnonzero(valid)
+            if candidate_positions.size:
+                exact_positions = left[candidate_positions]
+                equal = (
+                    exact_ids[exact_positions] == candidate_ids[candidate_positions]
+                )
+                equal_positions = candidate_positions[equal]
+                equal_exact_positions = exact_positions[equal]
+                intersections[equal_positions] = exact_intersections[
+                    equal_exact_positions
+                ]
+        denominators = (
+            query_shingles.size
+            + self.window_lengths[candidate_ids].astype(np.int64)
+            - intersections
+        )
+        similarities = intersections / denominators
+        max_score = float(similarities.max()) if similarities.size else 0.0
+        best_ids = candidate_ids[similarities == max_score]
+        return max_score, best_ids.astype(np.uint32, copy=False)
 
     def _score_with_diagnostics(self, query_text: str):
         """Return max exact Jaccard, unique evaluated candidate count, and best IDs."""
@@ -391,31 +467,46 @@ class SlidingMinHashLSH:
         )
         del lsh_parts
 
-        exact_parts = []
-        for shingle in query_shingles:
-            left, right = self._matching_postings(
-                self.posting_shingles, int(shingle)
+        exact_ids, exact_intersections = self._exact_candidate_ids(query_shingles)
+
+        if self.retrieval_mode == "exact":
+            candidate_ids = exact_ids
+            candidate_intersections = exact_intersections
+        elif self.retrieval_mode == "pure-lsh":
+            candidate_ids = lsh_ids
+            candidate_intersections = None
+        else:
+            candidate_ids = (
+                np.union1d(exact_ids, lsh_ids)
+                if lsh_ids.size
+                else exact_ids
             )
-            if right > left:
-                exact_parts.append(self.posting_windows[left:right])
-        if exact_parts:
-            exact_ids, intersections = np.unique(
-                np.concatenate(exact_parts), return_counts=True
-            )
+            candidate_intersections = None
+
+        if self.retrieval_mode == "exact":
             denominators = (
                 query_shingles.size
-                + self.window_lengths[exact_ids].astype(np.int64)
-                - intersections
+                + self.window_lengths[candidate_ids].astype(np.int64)
+                - candidate_intersections
             )
-            similarities = intersections / denominators
-            max_score = float(similarities.max())
-            best_ids = exact_ids[similarities == max_score]
+            similarities = np.divide(
+                candidate_intersections,
+                denominators,
+                out=np.zeros(len(denominators), dtype=np.float64),
+                where=denominators > 0,
+            )
+            max_score = float(similarities.max()) if similarities.size else 0.0
+            best_ids = (
+                candidate_ids[similarities == max_score]
+                if max_score > 0.0
+                else np.empty(0, dtype=np.uint32)
+            )
         else:
-            exact_ids = np.empty(0, dtype=np.uint32)
-            max_score = 0.0
-            best_ids = exact_ids
+            max_score, best_ids = self._verify_candidates(
+                candidate_ids, query_shingles, candidate_intersections
+            )
 
-        candidate_count = int(np.union1d(exact_ids, lsh_ids).size)
+        candidate_count = int(candidate_ids.size)
         return (
             max_score,
             candidate_count,
@@ -564,6 +655,7 @@ def benchmark_lsh_vs_bruteforce(
     query_count=8,
     progress_interval=1000,
     return_largest_index=False,
+    retrieval_mode="hybrid",
 ):
     """Benchmark sequential compact exact scans and LSH indexes at each size."""
     results = []
@@ -580,9 +672,18 @@ def benchmark_lsh_vs_bruteforce(
                 window_stride=window_stride,
             ).fit(actual)
             brute_build_seconds = brute.index_build_seconds
-            brute_started = time.perf_counter()
-            brute_scores, brute_best_ids, _ = brute.score_batch_with_details(selected_queries)
-            brute_seconds = time.perf_counter() - brute_started
+            brute_latencies = []
+            brute_score_list = []
+            brute_best_ids_list = []
+            for query in selected_queries:
+                started = time.perf_counter()
+                details = brute.score_batch_with_details([query])
+                score = float(details[0][0])
+                ids = details[1][0]
+                brute_latencies.append((time.perf_counter() - started) * 1000)
+                brute_score_list.append(score)
+                brute_best_ids_list.append(ids)
+            brute_seconds = sum(value / 1000.0 for value in brute_latencies)
             brute_peak = brute_memory.peak_gib
         del brute
         gc.collect()
@@ -595,6 +696,7 @@ def benchmark_lsh_vs_bruteforce(
             window_stride=window_stride,
             seed=seed,
             progress_interval=progress_interval,
+            retrieval_mode=retrieval_mode,
         )
         detector.fit(actual)
         lsh_latencies = []
@@ -608,7 +710,9 @@ def benchmark_lsh_vs_bruteforce(
         recalls = []
         lsh_bucket_recalls = []
         for (lsh_score, _, lsh_best_ids, lsh_bucket_ids), brute_score, brute_ids in zip(
-            lsh_details, brute_scores, brute_best_ids
+            lsh_details,
+            brute_score_list,
+            brute_best_ids_list,
         ):
             if brute_score <= 0.0:
                 recalls.append(1.0)
@@ -634,9 +738,17 @@ def benchmark_lsh_vs_bruteforce(
             "index_build_seconds": float(detector.index_build_seconds),
             "brute_index_build_seconds": float(brute_build_seconds),
             "lsh_mean_ms": float(np.mean(lsh_latencies)) if lsh_latencies else 0.0,
-            "brute_mean_ms": float(brute_seconds * 1000 / max(1, len(selected_queries))),
+            "lsh_median_ms": float(np.median(lsh_latencies)) if lsh_latencies else 0.0,
+            "lsh_p95_ms": float(np.percentile(lsh_latencies, 95)) if lsh_latencies else 0.0,
+            "lsh_qps": float(1000.0 / np.mean(lsh_latencies)) if lsh_latencies and np.mean(lsh_latencies) > 0 else 0.0,
+            "brute_mean_ms": float(np.mean(brute_latencies)) if brute_latencies else 0.0,
+            "brute_median_ms": float(np.median(brute_latencies)) if brute_latencies else 0.0,
+            "brute_p95_ms": float(np.percentile(brute_latencies, 95)) if brute_latencies else 0.0,
+            "brute_qps": float(len(selected_queries) * 1000.0 / (brute_seconds * 1000.0)) if brute_seconds > 0 else 0.0,
             "brute_scan_seconds": float(brute_seconds),
             "candidate_reduction_ratio": float(np.mean(candidate_ratios)) if candidate_ratios else 0.0,
+            "unique_candidates_mean": float(np.mean([details[1] for details in lsh_details])) if lsh_details else 0.0,
+            "empty_candidate_rate": float(np.mean([details[1] == 0 for details in lsh_details])) if lsh_details else 0.0,
             "retrieval_recall": float(np.mean(recalls)) if recalls else 1.0,
             "lsh_bucket_recall": float(np.mean(lsh_bucket_recalls)) if lsh_bucket_recalls else 1.0,
             "peak_ram_gib": float(max(
@@ -644,7 +756,7 @@ def benchmark_lsh_vs_bruteforce(
             )),
         }
         results.append(row)
-        del brute_scores, brute_best_ids, lsh_details, lsh_latencies
+        del brute_score_list, brute_best_ids_list, lsh_details, lsh_latencies
         gc.collect()
 
         if return_largest_index and size == max(sizes):

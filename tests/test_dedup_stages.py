@@ -108,6 +108,60 @@ def test_scaling_benchmark_reports_recall_and_resource_fields():
         assert row["peak_ram_gib"] > 0
 
 
+def test_exact_and_hybrid_retrieval_modes_match_bruteforce():
+    corpus = [
+        "alpha beta gamma delta epsilon zeta eta theta",
+        "gamma delta epsilon zeta eta theta iota kappa",
+        "unrelated words for a second document",
+    ]
+    queries = [
+        "alpha beta gamma delta epsilon",
+        "gamma delta epsilon zeta",
+        "completely absent query",
+    ]
+    baseline = BruteForceJaccardBaseline(
+        shingle_n=3, window_words=5, window_stride=2,
+    ).fit(corpus)
+    baseline_scores, _, window_count = baseline.score_batch_with_details(queries)
+
+    for mode in ("exact", "hybrid"):
+        detector = SlidingMinHashLSH(
+            shingle_n=3, num_perm=32, bands=16,
+            window_words=5, window_stride=2, seed=10,
+            retrieval_mode=mode,
+        ).fit(corpus)
+        scores = np.asarray([
+            detector.score(query) for query in queries
+        ])
+        np.testing.assert_allclose(scores, baseline_scores)
+        assert detector.num_windows == window_count
+
+
+def test_randomized_exact_retrieval_matches_bruteforce():
+    rng = np.random.default_rng(123)
+    vocabulary = [f"w{i}" for i in range(30)]
+    for shingle_n in (2, 3, 5):
+        corpus = [
+            " ".join(rng.choice(vocabulary, size=18, replace=True))
+            for _ in range(12)
+        ]
+        queries = [
+            " ".join(rng.choice(vocabulary, size=10, replace=True))
+            for _ in range(8)
+        ]
+        detector = SlidingMinHashLSH(
+            shingle_n=shingle_n, num_perm=32, bands=16,
+            window_words=8, window_stride=3, seed=2026,
+            retrieval_mode="exact",
+        ).fit(corpus)
+        baseline = BruteForceJaccardBaseline(
+            shingle_n=shingle_n, window_words=8, window_stride=3,
+        ).fit(corpus)
+        indexed_scores = np.asarray([detector.score(q) for q in queries])
+        brute_scores, _, _ = baseline.score_batch_with_details(queries)
+        np.testing.assert_allclose(indexed_scores, brute_scores)
+
+
 def test_dense_embedding_ranking_if_available():
     pytest.importorskip("sentence_transformers")
     pytest.importorskip("faiss")

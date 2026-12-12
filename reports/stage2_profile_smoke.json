@@ -1,0 +1,339 @@
+{
+  "corpus_size": 1000,
+  "query_count": 20,
+  "modes": {
+    "exact": {
+      "mean_ms_query": 0.7243900006869808,
+      "build_seconds": 0.26775860000634566,
+      "windows": 1000,
+      "sample_scores": [
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666
+      ],
+      "top_cprofile_calls": [
+        {
+          "function": "stage2_minhash_lsh.py:520",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 2.2e-05,
+          "cumulative_seconds": 0.014368
+        },
+        {
+          "function": "stage2_minhash_lsh.py:517",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 8.4e-05,
+          "cumulative_seconds": 0.014346
+        },
+        {
+          "function": "stage2_minhash_lsh.py:411",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.00163,
+          "cumulative_seconds": 0.014263
+        },
+        {
+          "function": "stage2_minhash_lsh.py:347",
+          "primitive_calls": 320,
+          "total_calls": 320,
+          "total_seconds": 0.00074,
+          "cumulative_seconds": 0.004442
+        },
+        {
+          "function": "fromnumeric.py:1447",
+          "primitive_calls": 700,
+          "total_calls": 700,
+          "total_seconds": 0.000487,
+          "cumulative_seconds": 0.004094
+        },
+        {
+          "function": "fromnumeric.py:51",
+          "primitive_calls": 720,
+          "total_calls": 720,
+          "total_seconds": 0.000506,
+          "cumulative_seconds": 0.003701
+        },
+        {
+          "function": "~:0",
+          "primitive_calls": 700,
+          "total_calls": 700,
+          "total_seconds": 0.002982,
+          "cumulative_seconds": 0.002982
+        },
+        {
+          "function": "stage2_minhash_lsh.py:353",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000451,
+          "cumulative_seconds": 0.002224
+        },
+        {
+          "function": "_arraysetops_impl.py:145",
+          "primitive_calls": 40,
+          "total_calls": 40,
+          "total_seconds": 0.000116,
+          "cumulative_seconds": 0.002038
+        },
+        {
+          "function": "stage2_minhash_lsh.py:158",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000334,
+          "cumulative_seconds": 0.001956
+        },
+        {
+          "function": "_arraysetops_impl.py:339",
+          "primitive_calls": 40,
+          "total_calls": 40,
+          "total_seconds": 0.000881,
+          "cumulative_seconds": 0.001878
+        },
+        {
+          "function": "stage2_minhash_lsh.py:172",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000134,
+          "cumulative_seconds": 0.001539
+        }
+      ]
+    },
+    "pure-lsh": {
+      "mean_ms_query": 0.908079999499023,
+      "build_seconds": 0.24983509996673092,
+      "windows": 1000,
+      "sample_scores": [
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666
+      ],
+      "top_cprofile_calls": [
+        {
+          "function": "stage2_minhash_lsh.py:520",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 1.9e-05,
+          "cumulative_seconds": 0.018077
+        },
+        {
+          "function": "stage2_minhash_lsh.py:517",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 5.9e-05,
+          "cumulative_seconds": 0.018057
+        },
+        {
+          "function": "stage2_minhash_lsh.py:411",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000898,
+          "cumulative_seconds": 0.017999
+        },
+        {
+          "function": "fromnumeric.py:1447",
+          "primitive_calls": 780,
+          "total_calls": 780,
+          "total_seconds": 0.000559,
+          "cumulative_seconds": 0.005474
+        },
+        {
+          "function": "fromnumeric.py:51",
+          "primitive_calls": 840,
+          "total_calls": 840,
+          "total_seconds": 0.000681,
+          "cumulative_seconds": 0.005174
+        },
+        {
+          "function": "stage2_minhash_lsh.py:353",
+          "primitive_calls": 40,
+          "total_calls": 40,
+          "total_seconds": 0.000927,
+          "cumulative_seconds": 0.004665
+        },
+        {
+          "function": "stage2_minhash_lsh.py:377",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.001263,
+          "cumulative_seconds": 0.004618
+        },
+        {
+          "function": "stage2_minhash_lsh.py:347",
+          "primitive_calls": 320,
+          "total_calls": 320,
+          "total_seconds": 0.000759,
+          "cumulative_seconds": 0.004456
+        },
+        {
+          "function": "~:0",
+          "primitive_calls": 780,
+          "total_calls": 780,
+          "total_seconds": 0.004117,
+          "cumulative_seconds": 0.004117
+        },
+        {
+          "function": "_arraysetops_impl.py:145",
+          "primitive_calls": 60,
+          "total_calls": 60,
+          "total_seconds": 0.000163,
+          "cumulative_seconds": 0.003102
+        },
+        {
+          "function": "_arraysetops_impl.py:339",
+          "primitive_calls": 60,
+          "total_calls": 60,
+          "total_seconds": 0.001293,
+          "cumulative_seconds": 0.002872
+        },
+        {
+          "function": "stage2_minhash_lsh.py:158",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000334,
+          "cumulative_seconds": 0.001996
+        }
+      ]
+    },
+    "hybrid": {
+      "mean_ms_query": 1.0951399977784604,
+      "build_seconds": 0.26937870000256225,
+      "windows": 1000,
+      "sample_scores": [
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.16666666666666666,
+        0.5,
+        0.16666666666666666
+      ],
+      "top_cprofile_calls": [
+        {
+          "function": "stage2_minhash_lsh.py:520",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 2.8e-05,
+          "cumulative_seconds": 0.021789
+        },
+        {
+          "function": "stage2_minhash_lsh.py:517",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 9.2e-05,
+          "cumulative_seconds": 0.021761
+        },
+        {
+          "function": "stage2_minhash_lsh.py:411",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.001145,
+          "cumulative_seconds": 0.021669
+        },
+        {
+          "function": "fromnumeric.py:1447",
+          "primitive_calls": 780,
+          "total_calls": 780,
+          "total_seconds": 0.000558,
+          "cumulative_seconds": 0.005736
+        },
+        {
+          "function": "fromnumeric.py:51",
+          "primitive_calls": 840,
+          "total_calls": 840,
+          "total_seconds": 0.00063,
+          "cumulative_seconds": 0.005454
+        },
+        {
+          "function": "stage2_minhash_lsh.py:377",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.00158,
+          "cumulative_seconds": 0.005333
+        },
+        {
+          "function": "stage2_minhash_lsh.py:353",
+          "primitive_calls": 40,
+          "total_calls": 40,
+          "total_seconds": 0.000997,
+          "cumulative_seconds": 0.004865
+        },
+        {
+          "function": "stage2_minhash_lsh.py:347",
+          "primitive_calls": 320,
+          "total_calls": 320,
+          "total_seconds": 0.000782,
+          "cumulative_seconds": 0.004674
+        },
+        {
+          "function": "_arraysetops_impl.py:145",
+          "primitive_calls": 80,
+          "total_calls": 80,
+          "total_seconds": 0.000245,
+          "cumulative_seconds": 0.004561
+        },
+        {
+          "function": "~:0",
+          "primitive_calls": 780,
+          "total_calls": 780,
+          "total_seconds": 0.004445,
+          "cumulative_seconds": 0.004445
+        },
+        {
+          "function": "_arraysetops_impl.py:339",
+          "primitive_calls": 80,
+          "total_calls": 80,
+          "total_seconds": 0.00188,
+          "cumulative_seconds": 0.004218
+        },
+        {
+          "function": "stage2_minhash_lsh.py:158",
+          "primitive_calls": 20,
+          "total_calls": 20,
+          "total_seconds": 0.000371,
+          "cumulative_seconds": 0.002255
+        }
+      ]
+    }
+  },
+  "brute_force_comparison": [
+    {
+      "corpus_size": 1000,
+      "num_windows": 1000,
+      "query_count": 20,
+      "index_build_seconds": 0.2566172999795526,
+      "brute_index_build_seconds": 0.04579190001823008,
+      "lsh_mean_ms": 0.6238949950784445,
+      "lsh_median_ms": 0.5314499721862376,
+      "lsh_p95_ms": 0.9041199868079276,
+      "lsh_qps": 1602.8338228202433,
+      "brute_mean_ms": 0.4374750074930489,
+      "brute_median_ms": 0.3916500136256218,
+      "brute_p95_ms": 0.5352649663109335,
+      "brute_qps": 2285.844866271336,
+      "brute_scan_seconds": 0.008749500149860978,
+      "candidate_reduction_ratio": 0.0,
+      "unique_candidates_mean": 1000.0,
+      "empty_candidate_rate": 0.0,
+      "retrieval_recall": 1.0,
+      "lsh_bucket_recall": 0.8654545454545456,
+      "peak_ram_gib": 0.04967498779296875
+    }
+  ]
+}

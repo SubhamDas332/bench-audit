@@ -143,6 +143,7 @@ def run(config_path: str):
                 query_count=cfg.lsh_benchmark_query_count,
                 progress_interval=cfg.progress_interval,
                 return_largest_index=reuse_full_index,
+                retrieval_mode=cfg.lsh_retrieval_mode,
             )
             if reuse_full_index:
                 lsh_benchmark, stage2 = benchmark_result
@@ -156,6 +157,7 @@ def run(config_path: str):
                     window_stride=cfg.window_stride,
                     seed=cfg.seed,
                     progress_interval=cfg.progress_interval,
+                    retrieval_mode=cfg.lsh_retrieval_mode,
                 ).fit(corpus)
             stage2_scores = stage2.score_batch(query_texts)
             stage_measurements["stage2"] = {
@@ -282,7 +284,11 @@ def run(config_path: str):
         )
         sweep.to_csv(reports / "threshold_sweep.csv", index=False)
         test_evaluation, test_truth = evaluate_on_test(
-            truth, stage_scores, calibrated, max_fpr=cfg.max_fpr
+            truth,
+            stage_scores,
+            calibrated,
+            max_fpr=cfg.max_fpr,
+            calibration_folds=cfg.calibration_folds,
         )
         write_audit_artifacts(reports, test_truth, stage_scores)
 
@@ -310,6 +316,35 @@ def run(config_path: str):
             },
         }
 
+        test_labels = test_truth["is_contaminated"].to_numpy(dtype=int)
+        test_predictions = test_truth["meta_pred"].to_numpy(dtype=int)
+        false_positive_mask = (test_labels == 0) & (test_predictions == 1)
+        false_negative_mask = (test_labels == 1) & (test_predictions == 0)
+        error_analysis = {
+            "false_positives": int(false_positive_mask.sum()),
+            "false_negatives": int(false_negative_mask.sum()),
+            "false_positives_by_subject": test_truth.loc[
+                false_positive_mask, "subject"
+            ].value_counts().to_dict(),
+            "false_negatives_by_subject": test_truth.loc[
+                false_negative_mask, "subject"
+            ].value_counts().to_dict(),
+            "false_negatives_by_leak_type": test_truth.loc[
+                false_negative_mask, "leak_type"
+            ].value_counts().to_dict(),
+            "test_contamination_counts": test_truth["leak_type"].value_counts().to_dict(),
+            "stage_score_means": {},
+        }
+        test_indices = test_truth.index.to_numpy(dtype=int)
+        for stage_name, scores in stage_scores.items():
+            values = np.asarray(scores[test_indices], dtype=float)
+            error_analysis["stage_score_means"][stage_name] = {
+                "clean": float(np.mean(values[test_labels == 0]))
+                if np.any(test_labels == 0) else 0.0,
+                "contaminated": float(np.mean(values[test_labels == 1]))
+                if np.any(test_labels == 1) else 0.0,
+            }
+
         report_payload = {
             "configuration": config_data,
             "corpus_size": actual_corpus_size,
@@ -324,7 +359,14 @@ def run(config_path: str):
             "test_evaluation": test_evaluation,
             "lsh_benchmark": lsh_benchmark,
             "accuracy_impact": accuracy_impact,
+            "error_analysis": error_analysis,
             "threshold_sweep": sweep.to_dict(orient="records"),
+            "calibration": {
+                "split_counts": truth["split"].value_counts().to_dict(),
+                "test_fpr_constraint": cfg.max_fpr,
+                "calibration_method": "stratified out-of-fold validation; test set isolated",
+                **test_truth.attrs.get("meta_calibration", {}),
+            },
             "resource_measurements": {
                 "stages": stage_measurements,
                 "peak_process_rss_gib": process_memory.peak_gib,

@@ -21,5 +21,7 @@ output_dir: "reports/100k"
 asset_dir: "assets/100k"
 checkpoint_dir: "reports/100k/checkpoints"
 lsh_benchmark_sizes: [1000, 5000, 10000, 25000, 50000, 100000]
-lsh_benchmark_query_count: 8
+lsh_benchmark_query_count: 100
+lsh_retrieval_mode: "hybrid"
+calibration_folds: 5
 progress_interval: 1000

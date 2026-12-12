@@ -3,7 +3,11 @@ import pandas as pd
 from pathlib import Path
 
 from bench_audit.stage4_probing import split_question_suffix, cyclic_option_permutations
-from bench_audit.evaluator import threshold_metrics, sweep_thresholds
+from bench_audit.evaluator import (
+    fit_meta_classifier,
+    threshold_metrics,
+    sweep_thresholds,
+)
 from bench_audit.config import AuditConfig
 from bench_audit.checkpoints import load_array_checkpoint, save_array_checkpoint
 from bench_audit.report import write_markdown
@@ -59,6 +63,48 @@ def test_100k_config_is_valid_and_isolated():
     assert config.asset_dir == "assets/100k"
     assert config.checkpoint_dir == "reports/100k/checkpoints"
     assert config.lsh_benchmark_sizes[-1] == 100000
+    assert config.lsh_benchmark_query_count == 100
+    assert config.lsh_retrieval_mode == "hybrid"
+    assert config.calibration_folds == 5
+
+
+def test_smoke_config_is_valid_and_lightweight():
+    config_path = Path(__file__).parents[1] / "configs" / "audit_smoke.yaml"
+    config = AuditConfig.from_yaml(str(config_path))
+    assert config.num_corpus_docs == 100
+    assert config.num_eval_items == 40
+    assert config.output_dir == "reports/smoke"
+
+
+def test_meta_classifier_uses_validation_only_oof_thresholding():
+    truth = pd.DataFrame({
+        "split": ["val"] * 10 + ["test"] * 4,
+        "is_contaminated": [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0],
+    })
+    stage_scores = {
+        name: np.asarray(
+            [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1, 0.05,
+             0.85, 0.15, 0.75, 0.25],
+            dtype=float,
+        )
+        for name in (
+            "Stage 1: Exact N-gram",
+            "Stage 2: MinHash-LSH",
+            "Stage 3: Dense Embeddings",
+            "Stage 4: Behavioral Probing",
+        )
+    }
+    thresholds = {name: 0.5 for name in stage_scores}
+    clf, threshold, all_probs = fit_meta_classifier(
+        truth,
+        stage_scores,
+        thresholds,
+        max_fpr=0.025,
+        calibration_folds=5,
+    )
+    assert clf is not None
+    assert 0.10 <= threshold <= 0.95
+    assert all_probs.shape == (14,)
 
 
 def test_array_checkpoint_round_trip_and_key_validation(tmp_path):

@@ -15,6 +15,7 @@ For a document window and query, MinHash estimates shingle-set Jaccard similarit
 `J(Q, C) = |S(Q) ∩ S(C)| / |S(Q) ∪ S(C)|`.
 
 With `b` bands and `r` rows per band, the probability of at least one band match at similarity `s` is approximately `1 - (1 - s^r)^b`, producing the LSH S-curve. Overlapping windows retain short passages within long documents. Thresholds are calibrated on the 25% validation split and frozen for the 75% held-out test split.
+The logistic meta-classifier uses stratified out-of-fold predictions on the validation partition before a final validation-only fit; the held-out test partition is not used for threshold selection.
 
 ## Empirical results
 
@@ -108,6 +109,22 @@ Or use the installed CLI:
 
 ```bash
 bench-audit run --config configs/audit.yaml
+```
+
+Run a resource-bounded local smoke test or Stage 2 profiling before a remote experiment:
+
+```bash
+python scripts/run_pipeline.py --config configs/audit_smoke.yaml
+python scripts/profile_stage2.py --corpus-size 1000 --queries 20 \
+  --output reports/stage2_profile_smoke.json
+```
+
+The profiler reports exact, pure-LSH and hybrid mode latency plus cProfile hotspots and an exact brute-force comparison. A local 1,000-document smoke profile measured exact retrieval at 0.724 ms/query and hybrid retrieval at 1.095 ms/query. These are local synthetic-window measurements, not remote 100k throughput claims.
+
+Multi-seed runs use isolated report, asset and checkpoint directories:
+
+```bash
+python scripts/run_multiseed.py --config configs/audit_100k.yaml --seeds 42,123,2026
 ```
 
 ## 100k scaling and memory design
