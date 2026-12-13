@@ -133,7 +133,7 @@ The original 100k attempts and their exact environment evidence are preserved in
 
 The optimized Stage 2 index stores sorted `uint64` shingle postings, `uint32` window IDs, compact sorted band keys/postings, and per-window shingle counts. It no longer retains Python sets for every window, duplicate window text, or a Python dictionary of set-valued exact postings. MinHash modular multiplication now performs overflow-safe arithmetic modulo `2^61 - 1`. Stage 1 also uses a sorted NumPy hash array rather than Python posting lists, and the embedding stage encodes bounded batches directly into FAISS without retaining all window strings or a second corpus-sized embedding array.
 
-The scaling benchmark uses the same normalized sliding windows and shingle hashes for the indexed detector and exact brute-force reference. It reports separate build times, mean query latency, candidate pruning over the **union of LSH-bucket and exact-shingle candidates**, full retrieval recall against brute-force best windows, LSH-bucket-only recall, and peak RSS. To avoid retaining multiple large indexes at once, the benchmark builds and queries a compact brute-force window array, releases it, and then builds the LSH index. The 100k config benchmarks 1k, 5k, 10k, 25k, 50k, and 100k documents with eight deterministic MMLU queries.
+The scaling benchmark uses the same normalized sliding windows and shingle hashes for the indexed detector and exact brute-force reference. It reports separate build times, mean query latency, candidate pruning over the **union of LSH-bucket and exact-shingle candidates**, full retrieval recall against brute-force best windows, LSH-bucket-only recall, and peak RSS. To avoid retaining multiple large indexes at once, the benchmark builds and queries a compact brute-force window array, releases it, and then builds the LSH index. The 100k config benchmarks 1k, 5k, 10k, 25k, 50k, and 100k documents with 100 deterministic MMLU queries.
 
 ### Ubuntu GPU server commands
 
@@ -191,3 +191,16 @@ watch -n 10 "ps -p $PID -o pid,etime,%cpu,%mem,rss,cmd; free -h; nvidia-smi --qu
 Stage 2 emits a progress line every 1,000 documents with elapsed time, indexed windows, and RSS. After completion, inspect `reports/100k/audit_report.md` and `reports/100k/audit_report.json` for measured peak RAM, stage timings, retrieval recall, candidate reduction, and the configuration fingerprint. Resume an interrupted completed stage by rerunning the **same command and config**; dataset, stage-score, benchmark, and LoRA-adapter checkpoints are stored under `reports/100k/checkpoints/`. An incomplete Stage 2 benchmark restarts that stage while reusing the completed dataset and Stage 1 checkpoint.
 
 The 15 GiB system-RAM ceiling is a target to verify from the remote run's resource report, not a result claimed by this local change. The full 100k experiment is intentionally not run on this workstation.
+
+## Recalibrating completed experiments
+
+The strict recalibration utility reuses archived Stage 1–4 continuous scores, their metadata keys, the ordered ground-truth rows, and Stage 4 per-item correctness arrays. It performs no corpus download, retrieval-index construction, embedding computation, model download, or LoRA training. It first reproduces the archived threshold/metric results, then selects thresholds over all unique validation scores plus a reject-all threshold strictly above the maximum. Feasibility is always constrained by validation FPR; held-out test FPR is measured independently.
+
+On the machine containing `experiments/final_csr/{8k,100k}/scores/` and `reports/final_{8k,100k}/ground_truth.jsonl`, run:
+
+```bash
+python -m pip install -e .
+python scripts/recalibrate.py --run both --bootstrap-replicates 2000
+```
+
+Corrected reports are written to `reports/recalibrated_8k/` and `reports/recalibrated_100k/`; figures are written to `assets/recalibrated_8k/` and `assets/recalibrated_100k/`. The item-level bootstrap intervals are conditional on each experiment's single saved seed, not estimates of between-seed uncertainty. Historical reports, predictions, and score checkpoints are read-only inputs and are not overwritten.

@@ -289,6 +289,9 @@ def run(config_path: str):
             calibrated,
             max_fpr=cfg.max_fpr,
             calibration_folds=cfg.calibration_folds,
+            stage_calibration_details=sweep.attrs.get(
+                "calibration_details", {}
+            ),
         )
         write_audit_artifacts(reports, test_truth, stage_scores)
 
@@ -366,6 +369,11 @@ def run(config_path: str):
                 "test_fpr_constraint": cfg.max_fpr,
                 "calibration_method": "stratified out-of-fold validation; test set isolated",
                 **test_truth.attrs.get("meta_calibration", {}),
+                "detectors": test_truth.attrs.get("calibration_details", {}),
+                "data_funnel_or_baseline": (
+                    "logical OR of individually calibrated Stage 1/2 decisions; "
+                    "no independent FPR guarantee"
+                ),
             },
             "resource_measurements": {
                 "stages": stage_measurements,

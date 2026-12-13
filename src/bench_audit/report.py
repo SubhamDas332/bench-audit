@@ -82,6 +82,35 @@ def write_markdown(path, report):
     for name, threshold in report["thresholds"].items():
         lines.append(f"| {name} | {threshold:.4f} |")
 
+    detector_calibrations = report.get("calibration", {}).get("detectors", {})
+    if detector_calibrations:
+        lines += [
+            "",
+            "## Calibration Constraint Details",
+            "",
+            "| Detector | Threshold | Clean validation | Contaminated validation | Allowed FP | Observed FP | Validation FPR | Validation F1 | Constraint satisfied | Method | Candidates |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---|---|---:|",
+        ]
+        for name, details in detector_calibrations.items():
+            if details.get("threshold") is None:
+                lines.append(
+                    f"| {name} | OR baseline | — | — | — | — | — | — | "
+                    "no independent guarantee | historical OR baseline | — |"
+                )
+                continue
+            lines.append(
+                f"| {name} | {details['threshold']:.12g} | "
+                f"{details['clean_validation_examples']} | "
+                f"{details['contaminated_validation_examples']} | "
+                f"{details['allowed_false_positive_count']} | "
+                f"{details['observed_false_positive_count']} | "
+                f"{details['calibration_fpr']:.6f} | "
+                f"{details['calibration_f1']:.6f} | "
+                f"{details['constraint_satisfied']} | "
+                f"{details['calibration_method']} | "
+                f"{details['candidate_thresholds_evaluated']} |"
+            )
+
     lines += [
         "",
         "## Held-Out Test Metrics",
