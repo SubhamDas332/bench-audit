@@ -1,0 +1,1865 @@
+{
+  "configuration": {
+    "seed": 2026,
+    "corpus_dataset": "HuggingFaceFW/fineweb",
+    "corpus_config": "sample-10BT",
+    "num_corpus_docs": 8000,
+    "eval_dataset": "cais/mmlu",
+    "num_eval_items": 800,
+    "leaks_per_type": 40,
+    "val_ratio": 0.25,
+    "window_words": 80,
+    "window_stride": 40,
+    "stage1_ngram_n": 8,
+    "stage2_shingle_n": 3,
+    "stage2_num_perm": 128,
+    "stage2_bands": 64,
+    "stage3_embed_model": "BAAI/bge-small-en-v1.5",
+    "stage4_llm_model": "Qwen/Qwen2.5-1.5B",
+    "simulate_lora_contamination": true,
+    "max_fpr": 0.025,
+    "threshold_grid_steps": 37,
+    "output_dir": "reports/final_8k/seed-2026",
+    "asset_dir": "assets/final_8k/seed-2026",
+    "checkpoint_dir": "reports/final_8k/seed-2026/checkpoints",
+    "lsh_benchmark_sizes": [
+      1000,
+      2000,
+      4000,
+      8000
+    ],
+    "lsh_benchmark_query_count": 100,
+    "lsh_retrieval_mode": "hybrid",
+    "calibration_folds": 5,
+    "progress_interval": 1000
+  },
+  "corpus_size": 8000,
+  "evaluation_items": 800,
+  "seed": 2026,
+  "corpus_sha256": "3e6902fbb5f33cbfa3b2e0714b9e4f95e56faa5f75fbae312b95f192945d6790",
+  "hardware": {
+    "cuda_available": true,
+    "torch_dtype": "bfloat16"
+  },
+  "thresholds": {
+    "Stage 1: Exact N-gram": 0.5208333333333334,
+    "Stage 2: MinHash-LSH": 0.45454545454545453,
+    "Stage 3: Dense Embeddings": 0.9432110786437988,
+    "Stage 4: Behavioral Probing": 0.2506595157563096,
+    "Calibrated Meta-Classifier (Stages 1–4)": 0.979426599161589
+  },
+  "test_evaluation": {
+    "Stage 1: Exact N-gram": {
+      "metrics": {
+        "Precision": 0.8556701030927835,
+        "Recall": 0.6916666666666667,
+        "F1": 0.7649769585253456,
+        "FPR": 0.029166666666666667,
+        "Accuracy": 0.915,
+        "ROC-AUC": 0.9488454861111112,
+        "PR-AUC": 0.8931330196464826
+      },
+      "leak_type_recall": {
+        "exact": 1.0,
+        "buried": 1.0,
+        "noisy": 0.1,
+        "paraphrased": 0.6666666666666666,
+        "clean": 0.029166666666666667
+      }
+    },
+    "Stage 2: MinHash-LSH": {
+      "metrics": {
+        "Precision": 0.7916666666666666,
+        "Recall": 0.475,
+        "F1": 0.59375,
+        "FPR": 0.03125,
+        "Accuracy": 0.87,
+        "ROC-AUC": 0.9733767361111111,
+        "PR-AUC": 0.8876328305353965
+      },
+      "leak_type_recall": {
+        "exact": 0.9666666666666667,
+        "buried": 0.5,
+        "noisy": 0.1,
+        "paraphrased": 0.3333333333333333,
+        "clean": 0.03125
+      }
+    },
+    "Stage 3: Dense Embeddings": {
+      "metrics": {
+        "Precision": 0.76,
+        "Recall": 0.31666666666666665,
+        "F1": 0.4470588235294118,
+        "FPR": 0.025,
+        "Accuracy": 0.8433333333333334,
+        "ROC-AUC": 0.892013888888889,
+        "PR-AUC": 0.7556614329729056
+      },
+      "leak_type_recall": {
+        "exact": 0.9666666666666667,
+        "buried": 0.13333333333333333,
+        "noisy": 0.06666666666666667,
+        "paraphrased": 0.1,
+        "clean": 0.025
+      }
+    },
+    "Stage 4: Behavioral Probing": {
+      "metrics": {
+        "Precision": 0.7142857142857143,
+        "Recall": 0.041666666666666664,
+        "F1": 0.07874015748031496,
+        "FPR": 0.004166666666666667,
+        "Accuracy": 0.805,
+        "ROC-AUC": 0.6435069444444443,
+        "PR-AUC": 0.32958211780198304
+      },
+      "leak_type_recall": {
+        "exact": 0.06666666666666667,
+        "buried": 0.0,
+        "noisy": 0.03333333333333333,
+        "paraphrased": 0.06666666666666667,
+        "clean": 0.004166666666666667
+      }
+    },
+    "Data Funnel (Stage 1 + Stage 2)": {
+      "metrics": {
+        "Precision": 0.8415841584158416,
+        "Recall": 0.7083333333333334,
+        "F1": 0.7692307692307693,
+        "FPR": 0.03333333333333333,
+        "Accuracy": 0.915,
+        "ROC-AUC": 0.9827517361111111,
+        "PR-AUC": 0.9401076068795434
+      },
+      "leak_type_recall": {
+        "exact": 1.0,
+        "buried": 1.0,
+        "noisy": 0.1,
+        "paraphrased": 0.7333333333333333,
+        "clean": 0.03333333333333333
+      }
+    },
+    "Data Funnel (Strictly Calibrated)": {
+      "metrics": {
+        "Precision": 0.865979381443299,
+        "Recall": 0.7,
+        "F1": 0.7741935483870968,
+        "FPR": 0.027083333333333334,
+        "Accuracy": 0.9183333333333333,
+        "ROC-AUC": 0.9827517361111111,
+        "PR-AUC": 0.9401076068795434
+      },
+      "leak_type_recall": {
+        "exact": 1.0,
+        "buried": 1.0,
+        "noisy": 0.06666666666666667,
+        "paraphrased": 0.7333333333333333,
+        "clean": 0.027083333333333334
+      }
+    },
+    "Calibrated Meta-Classifier (Stages 1–4)": {
+      "metrics": {
+        "Precision": 0.8026315789473685,
+        "Recall": 0.5083333333333333,
+        "F1": 0.6224489795918368,
+        "FPR": 0.03125,
+        "Accuracy": 0.8766666666666667,
+        "ROC-AUC": 0.9684027777777778,
+        "PR-AUC": 0.8896936919365374
+      },
+      "leak_type_recall": {
+        "exact": 1.0,
+        "buried": 0.7,
+        "noisy": 0.1,
+        "paraphrased": 0.23333333333333334,
+        "clean": 0.03125
+      }
+    }
+  },
+  "lsh_benchmark": [
+    {
+      "corpus_size": 1000,
+      "num_windows": 7183,
+      "query_count": 100,
+      "index_build_seconds": 1.8509207709867042,
+      "brute_index_build_seconds": 0.21012821199838072,
+      "lsh_mean_ms": 10.222434008901473,
+      "lsh_median_ms": 7.076629990478978,
+      "lsh_p95_ms": 33.02611848921515,
+      "lsh_qps": 97.82406021200252,
+      "brute_mean_ms": 8.922380588483065,
+      "brute_median_ms": 6.335935497190803,
+      "brute_p95_ms": 19.738657206471544,
+      "brute_qps": 112.07771178140413,
+      "brute_scan_seconds": 0.8922380588483065,
+      "candidate_reduction_ratio": 0.9942503132395935,
+      "unique_candidates_mean": 41.3,
+      "empty_candidate_rate": 0.09,
+      "retrieval_recall": 1.0,
+      "lsh_bucket_recall": 0.17,
+      "peak_ram_gib": 1.2231521606445312
+    },
+    {
+      "corpus_size": 2000,
+      "num_windows": 14370,
+      "query_count": 100,
+      "index_build_seconds": 3.6355756710108835,
+      "brute_index_build_seconds": 0.4189063200028613,
+      "lsh_mean_ms": 23.357039220863953,
+      "lsh_median_ms": 16.51597900490742,
+      "lsh_p95_ms": 75.29249271610752,
+      "lsh_qps": 42.813645622803854,
+      "brute_mean_ms": 17.700977260246873,
+      "brute_median_ms": 12.568030491820537,
+      "brute_p95_ms": 37.423142352781724,
+      "brute_qps": 56.49405596637963,
+      "brute_scan_seconds": 1.7700977260246873,
+      "candidate_reduction_ratio": 0.9940862908837856,
+      "unique_candidates_mean": 84.98,
+      "empty_candidate_rate": 0.05,
+      "retrieval_recall": 1.0,
+      "lsh_bucket_recall": 0.16,
+      "peak_ram_gib": 1.2729721069335938
+    },
+    {
+      "corpus_size": 4000,
+      "num_windows": 28544,
+      "query_count": 100,
+      "index_build_seconds": 7.090057971014176,
+      "brute_index_build_seconds": 0.8361111179983709,
+      "lsh_mean_ms": 47.2843345606816,
+      "lsh_median_ms": 32.39018401654903,
+      "lsh_p95_ms": 153.43616104655666,
+      "lsh_qps": 21.14865333922942,
+      "brute_mean_ms": 36.859168281953316,
+      "brute_median_ms": 25.120867008809,
+      "brute_p95_ms": 82.10689505649498,
+      "brute_qps": 27.13029204431647,
+      "brute_scan_seconds": 3.6859168281953316,
+      "candidate_reduction_ratio": 0.9940505885650225,
+      "unique_candidates_mean": 169.82,
+      "empty_candidate_rate": 0.02,
+      "retrieval_recall": 1.0,
+      "lsh_bucket_recall": 0.18,
+      "peak_ram_gib": 1.3671379089355469
+    },
+    {
+      "corpus_size": 8000,
+      "num_windows": 57576,
+      "query_count": 100,
+      "index_build_seconds": 14.26402405902627,
+      "brute_index_build_seconds": 1.6986632339830976,
+      "lsh_mean_ms": 144.58524646935984,
+      "lsh_median_ms": 99.20036849507596,
+      "lsh_p95_ms": 468.26183455850696,
+      "lsh_qps": 6.916334995575897,
+      "brute_mean_ms": 74.54893142159563,
+      "brute_median_ms": 53.404837497510016,
+      "brute_p95_ms": 164.92667613638332,
+      "brute_qps": 13.414008503283739,
+      "brute_scan_seconds": 7.454893142159563,
+      "candidate_reduction_ratio": 0.9941175142420454,
+      "unique_candidates_mean": 338.69,
+      "empty_candidate_rate": 0.02,
+      "retrieval_recall": 1.0,
+      "lsh_bucket_recall": 0.265,
+      "peak_ram_gib": 1.5609664916992188
+    }
+  ],
+  "accuracy_impact": {
+    "Clean Base Model": {
+      "raw_accuracy": 0.56,
+      "contaminated_accuracy": 0.5083333333333333,
+      "decontaminated_accuracy": 0.5801526717557252,
+      "inflation_delta": -0.07181933842239185
+    },
+    "LoRA-Contaminated Model": {
+      "raw_accuracy": 0.5616666666666666,
+      "contaminated_accuracy": 0.7333333333333333,
+      "decontaminated_accuracy": 0.5553435114503816,
+      "inflation_delta": 0.17798982188295165
+    }
+  },
+  "error_analysis": {
+    "false_positives": 15,
+    "false_negatives": 59,
+    "false_positives_by_subject": {
+      "moral_scenarios": 15
+    },
+    "false_negatives_by_subject": {
+      "miscellaneous": 5,
+      "high_school_macroeconomics": 3,
+      "high_school_european_history": 3,
+      "philosophy": 3,
+      "high_school_microeconomics": 3,
+      "high_school_psychology": 3,
+      "prehistory": 3,
+      "security_studies": 2,
+      "computer_security": 2,
+      "professional_law": 2,
+      "international_law": 2,
+      "high_school_statistics": 2,
+      "high_school_government_and_politics": 2,
+      "human_aging": 2,
+      "marketing": 2,
+      "high_school_us_history": 2,
+      "machine_learning": 1,
+      "public_relations": 1,
+      "conceptual_physics": 1,
+      "moral_scenarios": 1,
+      "logical_fallacies": 1,
+      "virology": 1,
+      "business_ethics": 1,
+      "high_school_mathematics": 1,
+      "human_sexuality": 1,
+      "professional_accounting": 1,
+      "us_foreign_policy": 1,
+      "college_mathematics": 1,
+      "high_school_world_history": 1,
+      "professional_medicine": 1,
+      "elementary_mathematics": 1,
+      "high_school_biology": 1,
+      "moral_disputes": 1,
+      "professional_psychology": 1
+    },
+    "false_negatives_by_leak_type": {
+      "noisy": 27,
+      "paraphrased": 23,
+      "buried": 9
+    },
+    "test_contamination_counts": {
+      "clean": 480,
+      "exact": 30,
+      "noisy": 30,
+      "paraphrased": 30,
+      "buried": 30
+    },
+    "stage_score_means": {
+      "Stage 1: Exact N-gram": {
+        "clean": 0.02403816898070199,
+        "contaminated": 0.6853835964161199
+      },
+      "Stage 2: MinHash-LSH": {
+        "clean": 0.04254019119658026,
+        "contaminated": 0.5167601079469387
+      },
+      "Stage 3: Dense Embeddings": {
+        "clean": 0.7207348299523194,
+        "contaminated": 0.8752198547124863
+      },
+      "Stage 4: Behavioral Probing": {
+        "clean": 0.09100798032454165,
+        "contaminated": 0.11803293691356755
+      }
+    }
+  },
+  "threshold_sweep": [
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.05,
+      "Precision": 0.8333333333333334,
+      "Recall": 0.875,
+      "F1": 0.8536585365853658,
+      "FPR": 0.04375,
+      "Accuracy": 0.94
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.075,
+      "Precision": 0.8536585365853658,
+      "Recall": 0.875,
+      "F1": 0.8641975308641975,
+      "FPR": 0.0375,
+      "Accuracy": 0.945
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.1,
+      "Precision": 0.8536585365853658,
+      "Recall": 0.875,
+      "F1": 0.8641975308641975,
+      "FPR": 0.0375,
+      "Accuracy": 0.945
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.125,
+      "Precision": 0.85,
+      "Recall": 0.85,
+      "F1": 0.85,
+      "FPR": 0.0375,
+      "Accuracy": 0.94
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.15,
+      "Precision": 0.85,
+      "Recall": 0.85,
+      "F1": 0.85,
+      "FPR": 0.0375,
+      "Accuracy": 0.94
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.175,
+      "Precision": 0.8461538461538461,
+      "Recall": 0.825,
+      "F1": 0.8354430379746836,
+      "FPR": 0.0375,
+      "Accuracy": 0.935
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.2,
+      "Precision": 0.8461538461538461,
+      "Recall": 0.825,
+      "F1": 0.8354430379746836,
+      "FPR": 0.0375,
+      "Accuracy": 0.935
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.22499999999999998,
+      "Precision": 0.8421052631578947,
+      "Recall": 0.8,
+      "F1": 0.8205128205128205,
+      "FPR": 0.0375,
+      "Accuracy": 0.93
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.25,
+      "Precision": 0.8421052631578947,
+      "Recall": 0.8,
+      "F1": 0.8205128205128205,
+      "FPR": 0.0375,
+      "Accuracy": 0.93
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.27499999999999997,
+      "Precision": 0.8421052631578947,
+      "Recall": 0.8,
+      "F1": 0.8205128205128205,
+      "FPR": 0.0375,
+      "Accuracy": 0.93
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.3,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.32499999999999996,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.35,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.37499999999999994,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.39999999999999997,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.42499999999999993,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.44999999999999996,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.475,
+      "Precision": 0.8285714285714286,
+      "Recall": 0.725,
+      "F1": 0.7733333333333333,
+      "FPR": 0.0375,
+      "Accuracy": 0.915
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.49999999999999994,
+      "Precision": 0.8235294117647058,
+      "Recall": 0.7,
+      "F1": 0.7567567567567568,
+      "FPR": 0.0375,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.525,
+      "Precision": 0.9,
+      "Recall": 0.675,
+      "F1": 0.7714285714285715,
+      "FPR": 0.01875,
+      "Accuracy": 0.92
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.5499999999999999,
+      "Precision": 0.9310344827586207,
+      "Recall": 0.675,
+      "F1": 0.782608695652174,
+      "FPR": 0.0125,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.575,
+      "Precision": 0.96,
+      "Recall": 0.6,
+      "F1": 0.7384615384615385,
+      "FPR": 0.00625,
+      "Accuracy": 0.915
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.6,
+      "Precision": 1.0,
+      "Recall": 0.6,
+      "F1": 0.75,
+      "FPR": 0.0,
+      "Accuracy": 0.92
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.625,
+      "Precision": 1.0,
+      "Recall": 0.575,
+      "F1": 0.7301587301587301,
+      "FPR": 0.0,
+      "Accuracy": 0.915
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.65,
+      "Precision": 1.0,
+      "Recall": 0.575,
+      "F1": 0.7301587301587301,
+      "FPR": 0.0,
+      "Accuracy": 0.915
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.675,
+      "Precision": 1.0,
+      "Recall": 0.55,
+      "F1": 0.7096774193548387,
+      "FPR": 0.0,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.7,
+      "Precision": 1.0,
+      "Recall": 0.55,
+      "F1": 0.7096774193548387,
+      "FPR": 0.0,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.725,
+      "Precision": 1.0,
+      "Recall": 0.55,
+      "F1": 0.7096774193548387,
+      "FPR": 0.0,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.75,
+      "Precision": 1.0,
+      "Recall": 0.55,
+      "F1": 0.7096774193548387,
+      "FPR": 0.0,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.775,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.7999999999999999,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.825,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.85,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.875,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.9,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.9249999999999999,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 1: Exact N-gram",
+      "Threshold": 0.95,
+      "Precision": 1.0,
+      "Recall": 0.525,
+      "F1": 0.6885245901639344,
+      "FPR": 0.0,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.05,
+      "Precision": 0.7407407407407407,
+      "Recall": 1.0,
+      "F1": 0.851063829787234,
+      "FPR": 0.0875,
+      "Accuracy": 0.93
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.075,
+      "Precision": 0.8666666666666667,
+      "Recall": 0.975,
+      "F1": 0.9176470588235294,
+      "FPR": 0.0375,
+      "Accuracy": 0.965
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.1,
+      "Precision": 0.8636363636363636,
+      "Recall": 0.95,
+      "F1": 0.9047619047619048,
+      "FPR": 0.0375,
+      "Accuracy": 0.96
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.125,
+      "Precision": 0.8604651162790697,
+      "Recall": 0.925,
+      "F1": 0.891566265060241,
+      "FPR": 0.0375,
+      "Accuracy": 0.955
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.15,
+      "Precision": 0.8536585365853658,
+      "Recall": 0.875,
+      "F1": 0.8641975308641975,
+      "FPR": 0.0375,
+      "Accuracy": 0.945
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.175,
+      "Precision": 0.8536585365853658,
+      "Recall": 0.875,
+      "F1": 0.8641975308641975,
+      "FPR": 0.0375,
+      "Accuracy": 0.945
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.2,
+      "Precision": 0.85,
+      "Recall": 0.85,
+      "F1": 0.85,
+      "FPR": 0.0375,
+      "Accuracy": 0.94
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.22499999999999998,
+      "Precision": 0.8421052631578947,
+      "Recall": 0.8,
+      "F1": 0.8205128205128205,
+      "FPR": 0.0375,
+      "Accuracy": 0.93
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.25,
+      "Precision": 0.8378378378378378,
+      "Recall": 0.775,
+      "F1": 0.8051948051948052,
+      "FPR": 0.0375,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.27499999999999997,
+      "Precision": 0.8235294117647058,
+      "Recall": 0.7,
+      "F1": 0.7567567567567568,
+      "FPR": 0.0375,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.3,
+      "Precision": 0.8235294117647058,
+      "Recall": 0.7,
+      "F1": 0.7567567567567568,
+      "FPR": 0.0375,
+      "Accuracy": 0.91
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.32499999999999996,
+      "Precision": 0.8181818181818182,
+      "Recall": 0.675,
+      "F1": 0.7397260273972602,
+      "FPR": 0.0375,
+      "Accuracy": 0.905
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.35,
+      "Precision": 0.8064516129032258,
+      "Recall": 0.625,
+      "F1": 0.704225352112676,
+      "FPR": 0.0375,
+      "Accuracy": 0.895
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.37499999999999994,
+      "Precision": 0.8064516129032258,
+      "Recall": 0.625,
+      "F1": 0.704225352112676,
+      "FPR": 0.0375,
+      "Accuracy": 0.895
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.39999999999999997,
+      "Precision": 0.7931034482758621,
+      "Recall": 0.575,
+      "F1": 0.6666666666666666,
+      "FPR": 0.0375,
+      "Accuracy": 0.885
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.42499999999999993,
+      "Precision": 0.7931034482758621,
+      "Recall": 0.575,
+      "F1": 0.6666666666666666,
+      "FPR": 0.0375,
+      "Accuracy": 0.885
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.44999999999999996,
+      "Precision": 0.7777777777777778,
+      "Recall": 0.525,
+      "F1": 0.6268656716417911,
+      "FPR": 0.0375,
+      "Accuracy": 0.875
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.475,
+      "Precision": 0.85,
+      "Recall": 0.425,
+      "F1": 0.5666666666666667,
+      "FPR": 0.01875,
+      "Accuracy": 0.87
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.49999999999999994,
+      "Precision": 0.9375,
+      "Recall": 0.375,
+      "F1": 0.5357142857142857,
+      "FPR": 0.00625,
+      "Accuracy": 0.87
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.525,
+      "Precision": 1.0,
+      "Recall": 0.35,
+      "F1": 0.5185185185185185,
+      "FPR": 0.0,
+      "Accuracy": 0.87
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.5499999999999999,
+      "Precision": 1.0,
+      "Recall": 0.325,
+      "F1": 0.49056603773584906,
+      "FPR": 0.0,
+      "Accuracy": 0.865
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.575,
+      "Precision": 1.0,
+      "Recall": 0.3,
+      "F1": 0.46153846153846156,
+      "FPR": 0.0,
+      "Accuracy": 0.86
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.6,
+      "Precision": 1.0,
+      "Recall": 0.3,
+      "F1": 0.46153846153846156,
+      "FPR": 0.0,
+      "Accuracy": 0.86
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.625,
+      "Precision": 1.0,
+      "Recall": 0.275,
+      "F1": 0.43137254901960786,
+      "FPR": 0.0,
+      "Accuracy": 0.855
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.65,
+      "Precision": 1.0,
+      "Recall": 0.275,
+      "F1": 0.43137254901960786,
+      "FPR": 0.0,
+      "Accuracy": 0.855
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.675,
+      "Precision": 1.0,
+      "Recall": 0.275,
+      "F1": 0.43137254901960786,
+      "FPR": 0.0,
+      "Accuracy": 0.855
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.7,
+      "Precision": 1.0,
+      "Recall": 0.225,
+      "F1": 0.3673469387755102,
+      "FPR": 0.0,
+      "Accuracy": 0.845
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.725,
+      "Precision": 1.0,
+      "Recall": 0.225,
+      "F1": 0.3673469387755102,
+      "FPR": 0.0,
+      "Accuracy": 0.845
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.75,
+      "Precision": 1.0,
+      "Recall": 0.225,
+      "F1": 0.3673469387755102,
+      "FPR": 0.0,
+      "Accuracy": 0.845
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.775,
+      "Precision": 1.0,
+      "Recall": 0.225,
+      "F1": 0.3673469387755102,
+      "FPR": 0.0,
+      "Accuracy": 0.845
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.7999999999999999,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.825,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.85,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.875,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.9,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.9249999999999999,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 2: MinHash-LSH",
+      "Threshold": 0.95,
+      "Precision": 1.0,
+      "Recall": 0.2,
+      "F1": 0.3333333333333333,
+      "FPR": 0.0,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.05,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.075,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.1,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.125,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.15,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.175,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.2,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.22499999999999998,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.25,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.27499999999999997,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.3,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.32499999999999996,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.35,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.37499999999999994,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.39999999999999997,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.42499999999999993,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.44999999999999996,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.475,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.49999999999999994,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.525,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.5499999999999999,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.575,
+      "Precision": 0.2,
+      "Recall": 1.0,
+      "F1": 0.3333333333333333,
+      "FPR": 1.0,
+      "Accuracy": 0.2
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.6,
+      "Precision": 0.20100502512562815,
+      "Recall": 1.0,
+      "F1": 0.33472803347280333,
+      "FPR": 0.99375,
+      "Accuracy": 0.205
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.625,
+      "Precision": 0.20202020202020202,
+      "Recall": 1.0,
+      "F1": 0.33613445378151263,
+      "FPR": 0.9875,
+      "Accuracy": 0.21
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.65,
+      "Precision": 0.20512820512820512,
+      "Recall": 1.0,
+      "F1": 0.3404255319148936,
+      "FPR": 0.96875,
+      "Accuracy": 0.225
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.675,
+      "Precision": 0.2215909090909091,
+      "Recall": 0.975,
+      "F1": 0.3611111111111111,
+      "FPR": 0.85625,
+      "Accuracy": 0.31
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.7,
+      "Precision": 0.32231404958677684,
+      "Recall": 0.975,
+      "F1": 0.484472049689441,
+      "FPR": 0.5125,
+      "Accuracy": 0.585
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.725,
+      "Precision": 0.4578313253012048,
+      "Recall": 0.95,
+      "F1": 0.6178861788617886,
+      "FPR": 0.28125,
+      "Accuracy": 0.765
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.75,
+      "Precision": 0.6545454545454545,
+      "Recall": 0.9,
+      "F1": 0.7578947368421053,
+      "FPR": 0.11875,
+      "Accuracy": 0.885
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.775,
+      "Precision": 0.7906976744186046,
+      "Recall": 0.85,
+      "F1": 0.8192771084337349,
+      "FPR": 0.05625,
+      "Accuracy": 0.925
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.7999999999999999,
+      "Precision": 0.8157894736842105,
+      "Recall": 0.775,
+      "F1": 0.7948717948717948,
+      "FPR": 0.04375,
+      "Accuracy": 0.92
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.825,
+      "Precision": 0.7941176470588235,
+      "Recall": 0.675,
+      "F1": 0.7297297297297297,
+      "FPR": 0.04375,
+      "Accuracy": 0.9
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.85,
+      "Precision": 0.8,
+      "Recall": 0.6,
+      "F1": 0.6857142857142857,
+      "FPR": 0.0375,
+      "Accuracy": 0.89
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.875,
+      "Precision": 0.7777777777777778,
+      "Recall": 0.525,
+      "F1": 0.6268656716417911,
+      "FPR": 0.0375,
+      "Accuracy": 0.875
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.9,
+      "Precision": 0.75,
+      "Recall": 0.45,
+      "F1": 0.5625,
+      "FPR": 0.0375,
+      "Accuracy": 0.86
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.9249999999999999,
+      "Precision": 0.7,
+      "Recall": 0.35,
+      "F1": 0.4666666666666667,
+      "FPR": 0.0375,
+      "Accuracy": 0.84
+    },
+    {
+      "Stage": "Stage 3: Dense Embeddings",
+      "Threshold": 0.95,
+      "Precision": 1.0,
+      "Recall": 0.25,
+      "F1": 0.4,
+      "FPR": 0.0,
+      "Accuracy": 0.85
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.05,
+      "Precision": 0.22674418604651161,
+      "Recall": 0.975,
+      "F1": 0.36792452830188677,
+      "FPR": 0.83125,
+      "Accuracy": 0.33
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.075,
+      "Precision": 0.25862068965517243,
+      "Recall": 0.75,
+      "F1": 0.38461538461538464,
+      "FPR": 0.5375,
+      "Accuracy": 0.52
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.1,
+      "Precision": 0.2857142857142857,
+      "Recall": 0.5,
+      "F1": 0.36363636363636365,
+      "FPR": 0.3125,
+      "Accuracy": 0.65
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.125,
+      "Precision": 0.36585365853658536,
+      "Recall": 0.375,
+      "F1": 0.37037037037037035,
+      "FPR": 0.1625,
+      "Accuracy": 0.745
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.15,
+      "Precision": 0.3448275862068966,
+      "Recall": 0.25,
+      "F1": 0.2898550724637681,
+      "FPR": 0.11875,
+      "Accuracy": 0.755
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.175,
+      "Precision": 0.42105263157894735,
+      "Recall": 0.2,
+      "F1": 0.2711864406779661,
+      "FPR": 0.06875,
+      "Accuracy": 0.785
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.2,
+      "Precision": 0.3,
+      "Recall": 0.075,
+      "F1": 0.12,
+      "FPR": 0.04375,
+      "Accuracy": 0.78
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.22499999999999998,
+      "Precision": 0.25,
+      "Recall": 0.05,
+      "F1": 0.08333333333333333,
+      "FPR": 0.0375,
+      "Accuracy": 0.78
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.25,
+      "Precision": 0.2857142857142857,
+      "Recall": 0.05,
+      "F1": 0.0851063829787234,
+      "FPR": 0.03125,
+      "Accuracy": 0.785
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.27499999999999997,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0125,
+      "Accuracy": 0.79
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.3,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0125,
+      "Accuracy": 0.79
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.32499999999999996,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0125,
+      "Accuracy": 0.79
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.35,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.37499999999999994,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.39999999999999997,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.42499999999999993,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.44999999999999996,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.475,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.49999999999999994,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.525,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.5499999999999999,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.575,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.6,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.625,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.65,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.675,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.7,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.725,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.75,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.775,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.7999999999999999,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.825,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.85,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.875,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.9,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.9249999999999999,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    },
+    {
+      "Stage": "Stage 4: Behavioral Probing",
+      "Threshold": 0.95,
+      "Precision": 0.0,
+      "Recall": 0.0,
+      "F1": 0.0,
+      "FPR": 0.0,
+      "Accuracy": 0.8
+    }
+  ],
+  "calibration": {
+    "split_counts": {
+      "test": 600,
+      "val": 200
+    },
+    "test_fpr_constraint": 0.025,
+    "calibration_method": "stratified out-of-fold validation predictions (5 folds; requested 5)",
+    "threshold": 0.979426599161589,
+    "calibration_examples": 200,
+    "clean_validation_examples": 160,
+    "contaminated_validation_examples": 40,
+    "allowed_false_positive_count": 4,
+    "observed_false_positive_count": 4,
+    "calibration_fpr": 0.025,
+    "calibration_f1": 0.6461538461538462,
+    "constraint_satisfied": true,
+    "max_fpr": 0.025,
+    "candidate_thresholds_evaluated": 201,
+    "selected_solution_predicts_no_positives": false,
+    "reject_all_is_only_feasible_solution": false,
+    "calibration_folds": 5,
+    "requested_calibration_folds": 5,
+    "out_of_fold_fpr": 0.025,
+    "out_of_fold_f1": 0.6461538461538462,
+    "calibration_class_counts": {
+      "clean": 160,
+      "contaminated": 40
+    },
+    "coefficients": {
+      "Stage 1: Exact N-gram": 0.8770244946629244,
+      "Stage 2: MinHash-LSH": 1.580684510147417,
+      "Stage 3: Dense Embeddings": 0.6451239202796294,
+      "Stage 4: Behavioral Probing": 0.06704455620275705
+    },
+    "detectors": {
+      "Stage 1: Exact N-gram": {
+        "threshold": 0.5208333333333334,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 3,
+        "calibration_fpr": 0.01875,
+        "calibration_f1": 0.7887323943661971,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "fixed detector; validation score calibration",
+        "candidate_thresholds_evaluated": 25,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false
+      },
+      "Stage 2: MinHash-LSH": {
+        "threshold": 0.45454545454545453,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 4,
+        "calibration_fpr": 0.025,
+        "calibration_f1": 0.6461538461538462,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "fixed detector; validation score calibration",
+        "candidate_thresholds_evaluated": 153,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false
+      },
+      "Stage 3: Dense Embeddings": {
+        "threshold": 0.9432110786437988,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 4,
+        "calibration_fpr": 0.025,
+        "calibration_f1": 0.42857142857142855,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "fixed detector; validation score calibration",
+        "candidate_thresholds_evaluated": 201,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false
+      },
+      "Stage 4: Behavioral Probing": {
+        "threshold": 0.2506595157563096,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 4,
+        "calibration_fpr": 0.025,
+        "calibration_f1": 0.08695652173913043,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "fixed detector; validation score calibration",
+        "candidate_thresholds_evaluated": 201,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false
+      },
+      "Data Funnel (Strictly Calibrated)": {
+        "threshold": 1.0214285714285716,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 3,
+        "calibration_fpr": 0.01875,
+        "calibration_f1": 0.821917808219178,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "validation calibration of max(stage1/threshold1, stage2/threshold2)",
+        "candidate_thresholds_evaluated": 142,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false
+      },
+      "Calibrated Meta-Classifier (Stages 1–4)": {
+        "threshold": 0.979426599161589,
+        "calibration_examples": 200,
+        "clean_validation_examples": 160,
+        "contaminated_validation_examples": 40,
+        "allowed_false_positive_count": 4,
+        "observed_false_positive_count": 4,
+        "calibration_fpr": 0.025,
+        "calibration_f1": 0.6461538461538462,
+        "constraint_satisfied": true,
+        "max_fpr": 0.025,
+        "calibration_method": "stratified out-of-fold validation predictions (5 folds; requested 5)",
+        "candidate_thresholds_evaluated": 201,
+        "selected_solution_predicts_no_positives": false,
+        "reject_all_is_only_feasible_solution": false,
+        "calibration_folds": 5,
+        "requested_calibration_folds": 5,
+        "out_of_fold_fpr": 0.025,
+        "out_of_fold_f1": 0.6461538461538462,
+        "calibration_class_counts": {
+          "clean": 160,
+          "contaminated": 40
+        }
+      }
+    },
+    "data_funnel_or_baseline": "logical OR of individually calibrated Stage 1/2 decisions; no independent FPR guarantee"
+  },
+  "resource_measurements": {
+    "stages": {
+      "dataset": {
+        "elapsed_seconds": 13.904308633995242,
+        "rss_gib": 1.1727333068847656
+      },
+      "stage1": {
+        "index_build_seconds": 1.3352036260184832,
+        "indexed_hashes": 2116920,
+        "peak_rss_gib": 1.1945991516113281,
+        "elapsed_seconds": 1.3352036260184832
+      },
+      "stage2": {
+        "index_build_seconds": 14.26402405902627,
+        "num_windows": 57576,
+        "peak_rss_gib": 1.5579185485839844,
+        "elapsed_seconds": 186.6460761380149
+      },
+      "stage3": {
+        "elapsed_seconds": 35.989289215998724,
+        "indexed_windows": 57576,
+        "rss_gib": 2.3742446899414062
+      },
+      "stage4": {
+        "elapsed_seconds": 683.8685675880115,
+        "rss_gib": 3.0352439880371094
+      }
+    },
+    "peak_process_rss_gib": 4.478504180908203,
+    "final_rss_gib": 3.006183624267578,
+    "total_elapsed_seconds": 926.8965208090085,
+    "target_peak_ram_gib": 15.0
+  }
+}
